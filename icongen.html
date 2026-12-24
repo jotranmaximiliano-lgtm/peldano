@@ -1,0 +1,105 @@
+<title>icon generator</title>
+<canvas id="c"></canvas>
+<pre id="out"></pre>
+<script>
+// Draws the Peldaño mark: a summit silhouette with a climbing route line.
+// `safe` insets the art for maskable icons (Android crops to a circle).
+function draw(size, opts) {
+  opts = opts || {};
+  var maskable = !!opts.maskable;
+  var c = document.createElement("canvas");
+  c.width = size; c.height = size;
+  var x = c.getContext("2d");
+
+  // Ground
+  x.fillStyle = "#15160f";
+  if (maskable) {
+    x.fillRect(0, 0, size, size);
+  } else {
+    var r = size * 0.22;
+    x.beginPath();
+    x.moveTo(r, 0);
+    x.arcTo(size, 0, size, size, r);
+    x.arcTo(size, size, 0, size, r);
+    x.arcTo(0, size, 0, 0, r);
+    x.arcTo(0, 0, size, 0, r);
+    x.closePath();
+    x.fill();
+  }
+
+  // Maskable icons must keep their art inside the inner 80% safe zone.
+  var inset = maskable ? size * 0.20 : size * 0.14;
+  var w = size - inset * 2;
+  var baseY = inset + w * 0.82;
+
+  // Back ridge
+  x.fillStyle = "#3f7d5c";
+  x.beginPath();
+  x.moveTo(inset + w * 0.44, inset + w * 0.30);
+  x.lineTo(inset + w * 1.00, baseY);
+  x.lineTo(inset + w * 0.20, baseY);
+  x.closePath();
+  x.fill();
+
+  // Front peak
+  x.fillStyle = "#e0602a";
+  x.beginPath();
+  x.moveTo(inset + w * 0.30, inset + w * 0.06);
+  x.lineTo(inset + w * 0.72, baseY);
+  x.lineTo(inset + w * 0.00, baseY);
+  x.closePath();
+  x.fill();
+
+  // Snow cap
+  x.fillStyle = "#f2f2ee";
+  x.beginPath();
+  x.moveTo(inset + w * 0.30, inset + w * 0.06);
+  x.lineTo(inset + w * 0.415, inset + w * 0.245);
+  x.lineTo(inset + w * 0.35, inset + w * 0.21);
+  x.lineTo(inset + w * 0.28, inset + w * 0.27);
+  x.lineTo(inset + w * 0.215, inset + w * 0.225);
+  x.closePath();
+  x.fill();
+
+  // Route line + summit anchor
+  x.strokeStyle = "#eab308";
+  x.lineWidth = Math.max(2, size * 0.035);
+  x.lineCap = "round";
+  x.lineJoin = "round";
+  x.beginPath();
+  x.moveTo(inset + w * 0.13, baseY - w * 0.02);
+  x.lineTo(inset + w * 0.24, inset + w * 0.52);
+  x.lineTo(inset + w * 0.17, inset + w * 0.34);
+  x.lineTo(inset + w * 0.30, inset + w * 0.13);
+  x.stroke();
+
+  x.fillStyle = "#eab308";
+  x.beginPath();
+  x.arc(inset + w * 0.30, inset + w * 0.13, size * 0.045, 0, Math.PI * 2);
+  x.fill();
+
+  return c.toDataURL("image/png");
+}
+
+var sizes = [
+  { name: "icon-192.png", size: 192, maskable: false },
+  { name: "icon-512.png", size: 512, maskable: false },
+  { name: "icon-maskable-512.png", size: 512, maskable: true },
+  { name: "favicon-64.png", size: 64, maskable: false }
+];
+window.ICONS = {};
+sizes.forEach(function (s) {
+  window.ICONS[s.name] = draw(s.size, { maskable: s.maskable });
+});
+
+// visual preview
+var prev = document.getElementById("c").parentNode;
+sizes.forEach(function (s) {
+  var img = new Image();
+  img.src = window.ICONS[s.name];
+  img.style.width = "96px";
+  img.style.margin = "6px";
+  document.body.appendChild(img);
+});
+document.getElementById("out").textContent = "ready: " + Object.keys(window.ICONS).join(", ");
+</script>

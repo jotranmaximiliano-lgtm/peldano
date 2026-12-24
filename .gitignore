@@ -1,0 +1,21 @@
+# Repositorio público: aquí no entra nada con datos personales ni claves.
+
+# Datos personales y de salud
+Datos de Google Fit/
+*.csv
+peldano-respaldo-*.json
+
+# Notas de trabajo (llevan datos personales)
+CONTEXTO.md
+PROMPTS.md
+
+# Llave de firma de la app Android (respáldala aparte, en privado)
+*.jks
+*.keystore
+keystore.properties
+
+# Lo que se genera al armar el APK
+*.apk
+*.idsig
+android/build/
+android/app/src/main/assets/index.html

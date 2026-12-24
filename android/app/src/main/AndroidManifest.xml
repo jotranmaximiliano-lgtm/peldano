@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El atributo package lo exige aapt2 cuando se compila sin el plugin de Gradle.
+  (Si algun dia abres esto en Android Studio con AGP 8, se declara como
+  `namespace` en build.gradle y hay que quitarlo de aqui.)
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="mx.cimamarca.entrenamiento">
+
+    <!--
+      No <uses-permission> at all, on purpose:
+      the whole app lives in assets/ and the training log lives in the WebView's
+      own storage, so it needs neither internet nor filesystem access.
+    -->
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme"
+        android:allowBackup="true"
+        android:fullBackupContent="true"
+        android:hardwareAccelerated="true"
+        android:supportsRtl="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density|fontScale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
