@@ -10,16 +10,21 @@ function Hoja() { const f = []; return { f, getLastRow: () => f.length, setFroze
 const g = { console, Date, JSON, Math, Object, Number, String, Array,
   Utilities: { newBlob: t => ({ getBytes: () => sg(Buffer.from(t)), getDataAsString: () => un(t).toString() }), base64EncodeWebSafe: b => un(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'), base64DecodeWebSafe: t => sg(Buffer.from(t.replace(/-/g, '+').replace(/_/g, '/'), 'base64')),
     computeHmacSha256Signature: (m, k) => sg(cr.createHmac('sha256', un(k)).update(un(m)).digest()), computeDigest: (a, t) => sg(cr.createHash('sha256').update(t).digest()), DigestAlgorithm: { SHA_256: 1 }, getUuid: () => cr.randomUUID(), formatDate: d => d.toISOString().slice(0, 10) },
-  SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => hojas[n], insertSheet: n => (hojas[n] = Hoja()) }), flush() {} },
-  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
+  SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => hojas[n], insertSheet: n => (hojas[n] = Hoja()), getId: () => 'libro' }), flush() {} },
+  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
   CacheService: { getScriptCache: () => ({ get: k => cache[k], put: (k, v) => { cache[k] = v; } }) },
-  DriveApp: { createFolder: () => g.DriveApp.getFolderById(), getFolderById: () => ({ getId: () => 'carpeta', ...({ createFile: (n, t) => { const id = cr.randomUUID(); archivos[id] = { t, x: false }; return { getId: () => id }; } }) }), getFileById: id => { const a = archivos[id]; if (!a) throw Error('no'); return { isTrashed: () => a.x, setTrashed: v => { a.x = v; }, setContent: t => { a.t = t; }, getBlob: () => ({ getDataAsString: () => a.t }) }; } } };
+  DriveApp: { Access: { PRIVATE: 'priv' }, Permission: { VIEW: 'v' }, createFolder: () => g.DriveApp.getFolderById(), getFolderById: () => ({ getId: () => 'carpeta', ...({ createFile: (n, t) => { const id = cr.randomUUID(); archivos[id] = { t, x: false, acceso: 'dominio' }; return g.DriveApp.getFileById(id); } }) }), getFileById: id => { const a = archivos[id]; if (!a) throw Error('no'); return { getId: () => id, getSharingAccess: () => a.acceso, setSharing: v => { if (!g.terco) a.acceso = v; }, isTrashed: () => a.x, setTrashed: v => { a.x = v; }, setContent: t => { if (a.acceso !== 'priv') throw Error('escribió en un archivo visible'); a.t = t; }, getBlob: () => ({ getDataAsString: () => a.t }) }; } } };
 vm.createContext(g); vm.runInContext(fs.readFileSync(path.join(__dirname, 'Codigo.js'), 'utf8'), g);
 // Personas inventadas: aquí nunca va personal de verdad.
-vm.runInContext("hoja('Personal')", g);
+archivos.libro = { t: '', x: false, acceso: 'dominio' }; archivos.carpeta = { t: '', x: false, acceso: 'dominio' };
+g.DriveApp.getFolderById = (f => id => Object.assign(f(id), g.DriveApp.getFileById('carpeta')))(g.DriveApp.getFolderById);
+const antes = g.atender(JSON.stringify({ accion: 'entrar', datos: { plaza: '10001', pin: '1' } }));
+g.terco = true; let seNego = false; try { g.preparar(); } catch (e) { seNego = !props.LISTO; } g.terco = false; g.preparar();
 [['10001', 'Ana Prueba López', '1er. Turno', 'si'], ['10002', 'Beto Ficticio De la Torre', '2o. Turno', 'si'], ['10003', 'Carla Baja Ruiz', 'Diario', 'no']].concat([4, 5, 6, 7].map(i => ['1000' + i, 'Persona Falsa ' + i, '3er. Turno', 'si'])).forEach(p => hojas.Personal.f.push(p));
 const pide = (accion, datos, token) => g.atender(JSON.stringify({ accion, datos, token }));
-let mal = 0; const ok = (n, c) => { if (!c) { mal++; console.log('FALLA', n); } }, cod = r => r.ok ? 'ok' : r.error.codigo, libre = () => Object.keys(cache).forEach(k => delete cache[k]);
+let mal = 0; const cargaCerrada = () => g.atender(JSON.stringify({ accion: 'cargarPersonal', datos: { filas: [] } })); const ok = (n, c) => { if (!c) { mal++; console.log('FALLA', n); } }, cod = r => r.ok ? 'ok' : r.error.codigo, libre = () => Object.keys(cache).forEach(k => delete cache[k]);
+ok('sin preparar no atiende', antes.error.codigo === 'sinPreparar'); ok('si Drive no deja cerrar, no arranca', seNego); ok('hoja y carpeta privadas', archivos.libro.acceso === 'priv' && archivos.carpeta.acceso === 'priv');
+ok('sin el archivo temporal no se puede cargar personal', cod(cargaCerrada()) === 'datos');
 ok('sin PIN', cod(pide('entrar', { plaza: '10001', pin: '482913' })) === 'sinPin');
 ok('número ajeno', cod(pide('entrar', { plaza: '99999', pin: '1' })) === 'plaza');
 ok('baja', cod(pide('crearPin', { plaza: '10003', apellido: 'Ruiz', pin: '482913' })) === 'plaza');
@@ -39,7 +44,7 @@ const b = pide('entrar', { plaza: '10002', pin: '730264' }).datos.token; ok('no 
 libre(); for (let i = 0; i < 5; i++) pide('entrar', { plaza: '10001', pin: '000000' }); ok('bloqueo', cod(pide('entrar', { plaza: '10001', pin: '482913' })) === 'bloqueada');
 hojas.Cuentas.f[1][5] = ''; libre(); ok('entra tras el bloqueo', pide('entrar', { plaza: '10001', pin: '482913' }).ok);
 const n = pide('cambiarPin', { pin: '482913', nuevo: '918273' }, t); ok('cambiar PIN cierra lo anterior', n.ok && cod(pide('perfil', {}, t)) === 'sesion'); t = n.datos.token;
-ok('quitar permiso borra', !pide('consentir', { respaldo: false }, t).datos.respaldo && Object.values(archivos).every(x => x.x));
+ok('quitar permiso borra', !pide('consentir', { respaldo: false }, t).datos.respaldo && Object.keys(archivos).every(k => k === 'libro' || k === 'carpeta' || archivos[k].x));
 libre(); const S = [{ semana: '2026-12-21', sesiones: 4, minutos: 240, sueno: 6.5, sueno_guardia: 6 }];
 ok('promedios sin permiso', cod(pide('promedios', { semanas: S }, t)) === 'permiso');
 ['4', '5', '6', '7'].forEach(i => { const x = pide('crearPin', { plaza: '1000' + i, apellido: 'falsa', pin: '48291' + i }).datos.token; pide('consentir', { resumen: true }, x); pide('promedios', { semanas: S }, x); });

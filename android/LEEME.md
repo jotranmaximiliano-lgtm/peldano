@@ -18,8 +18,8 @@ adb install -r peldano.apk
 
 ## Qué hace y qué no
 
-- **Todo vive dentro del APK.** No pide internet, almacenamiento ni ubicación: la app no
-  puede llamar a ningún servidor aunque quisiera.
+- **Todo vive dentro del APK.** Internet se usa solo para «Mi cuenta», y el APK rechaza
+  cualquier dirección que no sea la de ese servidor. No pide almacenamiento ni ubicación.
 - **Solo pide leer Health Connect** (Android 14 o más), y únicamente si tocas «Conectar mi
   reloj». No escribe ni borra nada ahí.
 - **Recibe archivos** compartidos desde otras apps (TCX, GPX, FIT, ZIP).

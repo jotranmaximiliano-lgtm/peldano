@@ -18,7 +18,7 @@ pwa/                 versión web instalable
   icon-*.png         iconos (binarios: si los pierdes, regenéralos con icongen.html)
   LEEME.md           cómo subirla a Netlify/GitHub Pages e instalarla
 
-servidor/            cuentas con PIN (Apps Script), todavía sin publicar
+servidor/            cuentas con PIN (Apps Script)
 
 android/             APK nativo (WebView que empaqueta la app)
   app/src/main/…     manifiesto, MainActivity.java, recursos
@@ -253,13 +253,18 @@ al salir, boulder el sábado, día económico el domingo, box fijo los lunes.
 - **Health Connect** (solo APK, Android 14+): `HealthReader.java`, solo lectura.
 - **Si los datos no se pueden leer, no se pisan**: se aparta una copia (`:sin-leer`).
 
-### Cuentas (hechas, SIN publicar)
+### Cuentas
 
 `servidor/` es un Apps Script para una hoja del Drive de la Coordinación: entrada con número de
 empleado o plaza y PIN de 6 números. `node servidor/prueba.js` lo prueba sin Google, con
-personas inventadas. **El personal nunca va en este repositorio.** En la app, "Mi cuenta" no
-aparece mientras `SERVER_URL` esté vacío; al publicarlo hay que poner esa dirección y dar
-permiso de internet al APK (hoy no lo tiene).
+personas inventadas. **El personal nunca va en este repositorio**: vive en la pestaña
+`Personal` de la hoja «Peldaño servidor», que es privada. Altas y bajas se hacen ahí a mano
+(`activo` = no quita el acceso). El menú **Peldaño** de la hoja reinicia un PIN olvidado y
+actualiza el resumen de grupo.
+
+Para actualizar el servidor, desde `servidor/`: `npx @google/clasp@3.4.1 push` y después
+`create-deployment -i <id de la publicación>`; sin `-i` cambia la dirección y los teléfonos
+se quedan en la anterior. La app usa `SERVER_URL`; vacío, "Mi cuenta" no aparece.
 
 ### Dónde vive
 - **GitHub**: `jotranmaximiliano-lgtm/peldano`. Cada push a `main` publica `pwa/` en

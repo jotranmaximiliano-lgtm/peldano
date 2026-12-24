@@ -24,3 +24,5 @@ android/app/src/main/assets/index.html
 .clasp.json
 servidor/.clasp.json
 personal*.json
+
+servidor/temporal.js

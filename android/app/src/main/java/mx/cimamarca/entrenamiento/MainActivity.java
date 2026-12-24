@@ -19,6 +19,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -26,6 +27,7 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -35,9 +37,9 @@ import java.io.OutputStream;
 /**
  * Single-activity shell around the Peldaño web app.
  *
- * The whole app is bundled in assets/, so this never touches the network. The only
- * permissions declared are the read-only Health Connect ones, and they are asked for
- * only when the user taps "Conectar mi reloj". The training log lives in the WebView's own
+ * The whole app is bundled in assets/. The network is used only by "Mi cuenta", and
+ * LocalOnlyClient refuses every host except the account server. Health Connect is
+ * read-only and asked for only when the user taps "Conectar mi reloj". The training log lives in the WebView's own
  * DOM storage, inside the app's private data directory.
  *
  * Two things a bare WebView does not do on its own, and both are needed here:
@@ -81,8 +83,8 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setMediaPlaybackRequiresUserGesture(true);
-        // Everything is local; never let the WebView reach out for anything.
-        s.setBlockNetworkLoads(true);
+        // La pagina es local; que puede salir a la red lo decide LocalOnlyClient.
+        s.setBlockNetworkLoads(false);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
         CookieManager.getInstance().setAcceptCookie(false);
@@ -286,6 +288,17 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri u = request.getUrl();
             return u != null && !"file".equals(u.getScheme());
+        }
+
+        /** Solo el servidor de cuentas (Apps Script y su redireccion); lo demas se rechaza. */
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri u = request.getUrl();
+            String scheme = u.getScheme();
+            if ("file".equals(scheme) || "blob".equals(scheme) || "data".equals(scheme)) return null;
+            String h = u.getHost();
+            if ("https".equals(scheme) && ("script.google.com".equals(h) || "script.googleusercontent.com".equals(h))) return null;
+            return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
         }
     }
 

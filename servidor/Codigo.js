@@ -58,6 +58,7 @@ function atender(cuerpo) {
     try { p = JSON.parse(cuerpo); } catch (err) { throw falla('datos', 'Petición mal formada.'); }
     const a = p && Object.prototype.hasOwnProperty.call(ACCIONES, p.accion) && ACCIONES[p.accion];
     if (!a) throw falla('datos', 'Acción desconocida.');
+    if (!PropertiesService.getScriptProperties().getProperty('LISTO')) throw falla('sinPreparar', 'La base todavía no está lista. Avisa a quien administra Peldaño.');
     const d = p.datos && typeof p.datos === 'object' ? p.datos : {};
     candado.waitLock(20000);
     const r = a.publica ? a.fn(d) : a.fn(deSesion(p.token), d);
@@ -70,6 +71,28 @@ function atender(cuerpo) {
   } finally {
     try { candado.releaseLock(); } catch (err) { /* no se había tomado */ }
   }
+}
+
+/* ------------------------ Puesta en marcha ------------------------ */
+/**
+ * Deja un archivo o carpeta visible solo para su dueño, y lo comprueba. En la cuenta
+ * institucional todo nace visible para quien tenga el enlace en el Municipio.
+ */
+function hacerPrivado(x) {
+  x.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.VIEW);
+  if (x.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error('Drive no permitió dejarlo privado; no se guardó nada.');
+  return x;
+}
+/** Menú «Preparar». Primero la privacidad: si la hoja no se puede cerrar, el servidor no atiende. Repetirlo no borra nada. */
+function preparar() {
+  const p = PropertiesService.getScriptProperties();
+  p.deleteProperty('LISTO');
+  hacerPrivado(DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId()));
+  hacerPrivado(carpeta());
+  Object.keys(TABLAS).forEach(hoja);
+  secreto();
+  p.setProperty('LISTO', 'si');
+  return 'Listo: la hoja es privada y el servidor ya puede atender.';
 }
 
 /* ---------------------------- Hoja ---------------------------- */
@@ -269,7 +292,13 @@ function guardar(c, d) {
   let f = null;
   if (c.archivo) try { f = DriveApp.getFileById(c.archivo); if (f.isTrashed()) f = null; } catch (e) { f = null; }
   if (f) f.setContent(d.respaldo);
-  else c.archivo = carpeta().createFile('respaldo-' + Utilities.getUuid() + '.json', d.respaldo, 'application/json').getId();
+  else {
+    // Nace vacío y se llena ya cerrado: nunca hay datos en un archivo visible.
+    const nuevo = carpeta().createFile('respaldo-' + Utilities.getUuid() + '.json', '', 'application/json');
+    try { hacerPrivado(nuevo); } catch (e) { nuevo.setTrashed(true); throw e; }
+    nuevo.setContent(d.respaldo);
+    c.archivo = nuevo.getId();
+  }
   c.revision = (Number(c.revision) || 0) + 1;
   c.ultimo = Date.now();
   escribir('Cuentas', c);
@@ -305,8 +334,9 @@ function borrarTodo(c, d) {
 
 /* ------------------- Menú de quien administra ------------------- */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Peldaño').addItem('Reiniciar el PIN de una persona', 'menuReiniciar').addItem('Actualizar el resumen de grupo', 'actualizarResumen').addToUi();
+  SpreadsheetApp.getUi().createMenu('Peldaño').addItem('Preparar', 'menuPreparar').addItem('Reiniciar el PIN de una persona', 'menuReiniciar').addItem('Actualizar el resumen de grupo', 'actualizarResumen').addToUi();
 }
+function menuPreparar() { SpreadsheetApp.getUi().alert(preparar()); }
 /** Una persona olvidó su PIN: se borra y lo crea de nuevo. Sus datos no se tocan. */
 function menuReiniciar() {
   const ui = SpreadsheetApp.getUi(), r = ui.prompt('Número de empleado o plaza');

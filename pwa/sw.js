@@ -7,7 +7,7 @@
  * Bump CACHE_VERSION whenever you deploy a new index.html, otherwise returning
  * users keep getting the cached copy.
  */
-var CACHE_VERSION = "peldano-v10";
+var CACHE_VERSION = "peldano-v11";
 var SHELL = [
   "./",
   "./index.html",

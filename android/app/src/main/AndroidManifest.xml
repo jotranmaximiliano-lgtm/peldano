@@ -8,10 +8,11 @@
     package="mx.cimamarca.entrenamiento">
 
     <!--
-      Sin internet ni almacenamiento, a proposito: toda la app vive en assets/ y el
-      registro en el almacenamiento privado del WebView. Lo unico que se pide es LEER
-      Health Connect, y solo cuando el usuario toca "Conectar mi reloj".
+      Toda la app vive en assets/ y el registro en el almacenamiento privado del WebView.
+      Internet se usa SOLO para "Mi cuenta": MainActivity rechaza cualquier otra direccion.
+      Health Connect se pide solo de lectura y solo al tocar "Conectar mi reloj".
     -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />
     <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />

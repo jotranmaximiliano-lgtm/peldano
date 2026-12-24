@@ -7461,7 +7461,7 @@
   // La sesión se guarda aparte de los datos (ACCOUNT_KEY) para que nunca viaje dentro
   // de un respaldo exportado.
   // ==========================================================================
-  var SERVER_URL = "";
+  var SERVER_URL = "https://script.google.com/macros/s/AKfycbyxXBBGwv1ePTRdKrgfcOs5Slg3NFygCHjo5HiYmsilOO6PBQRFis6p2J3XBZye5muR/exec";
   var ACCOUNT_KEY = STORAGE_KEY + ":cuenta";
   var account = null;
   try { account = JSON.parse(localStorage.getItem(ACCOUNT_KEY)); } catch (e) {}
@@ -7470,7 +7470,10 @@
   }
   function api(accion, datos) {
     return fetch(SERVER_URL, { method: "POST", body: JSON.stringify({ accion: accion, token: account && account.token, datos: datos || {} }) })
-      .then(function (r) { return r.json(); }, function () { throw { codigo: "red", mensaje: "Sin conexión. Tus datos siguen en el teléfono." }; })
+      .then(function (r) {
+        // Google contesta con una página, no con datos, cuando el servidor está caído.
+        return r.json().catch(function () { throw { codigo: "servidor", mensaje: "La base no contesta. Intenta más tarde." }; });
+      }, function () { throw { codigo: "red", mensaje: "Sin conexión. Tus datos siguen en el teléfono." }; })
       .then(function (r) {
         if (r.ok) return r.datos;
         if (r.error.codigo === "sesion") { account = null; saveAccount(); }
