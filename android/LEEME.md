@@ -18,9 +18,11 @@ adb install -r peldano.apk
 
 ## Qué hace y qué no
 
-- **Todo vive dentro del APK.** El manifiesto no declara **ningún permiso**:
-  ni internet, ni almacenamiento, ni ubicación. La app no puede llamar a ningún
-  servidor aunque quisiera.
+- **Todo vive dentro del APK.** No pide internet, almacenamiento ni ubicación: la app no
+  puede llamar a ningún servidor aunque quisiera.
+- **Solo pide leer Health Connect** (Android 14 o más), y únicamente si tocas «Conectar mi
+  reloj». No escribe ni borra nada ahí.
+- **Recibe archivos** compartidos desde otras apps (TCX, GPX, FIT, ZIP).
 - **Funciona sin señal**, siempre, porque nada se descarga.
 - Tus registros se guardan en el almacenamiento privado de la app, en tu teléfono.
 
@@ -58,6 +60,8 @@ Dos detalles del mismo problema, por si tocas el código:
 - `d8.bat` y `apksigner.bat` lanzan el `java` del PATH, que aquí es un **JRE 8**
   viejo de Oracle y no puede cargarlas. El script invoca los `.jar` con el JDK
   de Android Studio.
+- También truena con clases que implementan interfaces genéricas (métodos puente):
+  ver `HealthReader.Waiter`.
 - El `d8` de build-tools 34 **truena** con las clases anónimas y lambdas que
   emite el JDK 25. Por eso `MainActivity.java` usa clases nombradas en vez de
   lambdas: es feo, pero es lo que compila.
@@ -66,7 +70,8 @@ Dos detalles del mismo problema, por si tocas el código:
 
 ```
 app/src/main/
-  AndroidManifest.xml     sin permisos; una sola Activity
+  AndroidManifest.xml     solo lectura de Health Connect; una sola Activity
+  java/.../HealthReader.java   lee entrenamientos, sueño, peso y pulso
   java/.../MainActivity.java   el WebView y los puentes de respaldo
   assets/index.html       la app web completa
   res/                    icono adaptativo, tema oscuro, textos

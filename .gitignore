@@ -19,3 +19,8 @@ keystore.properties
 *.idsig
 android/build/
 android/app/src/main/assets/index.html
+
+# Proyecto de Apps Script (el id es de la cuenta institucional) y personal
+.clasp.json
+servidor/.clasp.json
+personal*.json

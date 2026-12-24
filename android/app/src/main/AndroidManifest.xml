@@ -8,10 +8,18 @@
     package="mx.cimamarca.entrenamiento">
 
     <!--
-      No <uses-permission> at all, on purpose:
-      the whole app lives in assets/ and the training log lives in the WebView's
-      own storage, so it needs neither internet nor filesystem access.
+      Sin internet ni almacenamiento, a proposito: toda la app vive en assets/ y el
+      registro en el almacenamiento privado del WebView. Lo unico que se pide es LEER
+      Health Connect, y solo cuando el usuario toca "Conectar mi reloj".
     -->
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
 
     <application
         android:label="@string/app_name"
@@ -34,6 +42,30 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- "Compartir" o "Abrir con" una sesion exportada desde otra app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/vnd.garmin.tcx+xml" />
+                <data android:mimeType="application/vnd.ant.fit" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
         </activity>
+
+        <!-- Health Connect exige una pantalla que explique para que se usan los datos. -->
+        <activity-alias
+            android:name=".PermisosSalud"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

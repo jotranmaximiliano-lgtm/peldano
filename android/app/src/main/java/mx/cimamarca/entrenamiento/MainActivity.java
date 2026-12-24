@@ -1,13 +1,16 @@
 package mx.cimamarca.entrenamiento;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.view.KeyEvent;
 import android.webkit.CookieManager;
@@ -21,15 +24,20 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
  * Single-activity shell around the Peldaño web app.
  *
- * The whole app is bundled in assets/, so this never touches the network and the
- * manifest declares no permissions. The training log lives in the WebView's own
+ * The whole app is bundled in assets/, so this never touches the network. The only
+ * permissions declared are the read-only Health Connect ones, and they are asked for
+ * only when the user taps "Conectar mi reloj". The training log lives in the WebView's own
  * DOM storage, inside the app's private data directory.
  *
  * Two things a bare WebView does not do on its own, and both are needed here:
@@ -45,9 +53,15 @@ public class MainActivity extends Activity {
 
     private static final String APP_URL = "file:///android_asset/index.html";
     private static final int REQ_PICK_FILE = 1001;
+    private static final int REQ_HEALTH = 1002;
+    /** Un archivo compartido mayor que esto no se pasa a la pagina: se elige desde la app. */
+    private static final int MAX_SHARED = 25 * 1024 * 1024;
 
     private WebView web;
     private ValueCallback<Uri[]> pendingFilePicker;
+    private boolean pageReady;
+    private boolean reading;
+    private Uri sharedFile;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,7 +88,7 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(false);
         web.setBackgroundColor(0xFF15160F);
         web.addJavascriptInterface(new Bridge(this), "AndroidBridge");
-        web.setWebViewClient(new LocalOnlyClient());
+        web.setWebViewClient(new LocalOnlyClient(this));
         web.setWebChromeClient(new PickerClient(this));
         web.setDownloadListener(new BlobDownloadListener(this));
 
@@ -82,7 +96,151 @@ public class MainActivity extends Activity {
             web.restoreState(savedInstanceState);
         } else {
             web.loadUrl(APP_URL);
+            sharedFile = fileFrom(getIntent());
         }
+    }
+
+    // ---- Health Connect y archivos compartidos ------------------------------
+
+    /** Llama a window.peldanoNativo(kind, payload) desde cualquier hilo. */
+    void sendToPage(String kind, String payload) {
+        runOnUiThread(new PageCall(this, "window.peldanoNativo&&window.peldanoNativo("
+            + JSONObject.quote(kind) + "," + JSONObject.quote(payload) + ")"));
+    }
+
+    void onPageReady() {
+        pageReady = true;
+        sendToPage("resume", "");
+        deliverShared();
+    }
+
+    void readHealth(int days) {
+        if (reading || !HealthReader.available(this) || !HealthReader.granted(this)) return;
+        reading = true;
+        new Thread(new HealthJob(this, days)).start();
+    }
+
+    void askHealth() {
+        if (HealthReader.available(this)) requestPermissions(HealthReader.PERMISSIONS, REQ_HEALTH);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != REQ_HEALTH) return;
+        if (HealthReader.granted(this)) sendToPage("hcListo", "");
+        else sendToPage("hcError", "Sin permiso no puedo leer tu reloj. Puedes darlo en Ajustes, Health Connect.");
+    }
+
+    static Uri fileFrom(Intent i) {
+        if (i == null) return null;
+        if (Intent.ACTION_VIEW.equals(i.getAction())) return i.getData();
+        if (Intent.ACTION_SEND.equals(i.getAction())) return (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM);
+        return null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        Uri u = fileFrom(intent);
+        if (u != null) {
+            sharedFile = u;
+            deliverShared();
+        }
+    }
+
+    /** "Compartir" una sesion desde Mi Fitness u otra app la abre aqui. */
+    void deliverShared() {
+        if (!pageReady || sharedFile == null) return;
+        Uri u = sharedFile;
+        sharedFile = null;
+        new Thread(new ShareJob(this, u)).start();
+    }
+
+    static class HealthJob implements Runnable {
+        private final MainActivity host;
+        private final int days;
+
+        HealthJob(MainActivity host, int days) {
+            this.host = host;
+            this.days = days;
+        }
+
+        @Override
+        public void run() {
+            try {
+                new HealthReader(host, days).run();
+            } finally {
+                host.reading = false;
+            }
+        }
+    }
+
+    static class PageCall implements Runnable {
+        private final MainActivity host;
+        private final String script;
+
+        PageCall(MainActivity host, String script) {
+            this.host = host;
+            this.script = script;
+        }
+
+        @Override
+        public void run() {
+            if (host.web != null) host.web.evaluateJavascript(script, null);
+        }
+    }
+
+    static class ShareJob implements Runnable {
+        private final MainActivity host;
+        private final Uri uri;
+
+        ShareJob(MainActivity host, Uri uri) {
+            this.host = host;
+            this.uri = uri;
+        }
+
+        @Override
+        public void run() {
+            try {
+                InputStream in = host.getContentResolver().openInputStream(uri);
+                if (in == null) throw new IllegalStateException("sin archivo");
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                try {
+                    byte[] part = new byte[65536];
+                    int n;
+                    while ((n = in.read(part)) > 0) {
+                        buf.write(part, 0, n);
+                        if (buf.size() > MAX_SHARED) {
+                            host.toastFromAnyThread("Archivo muy grande: elígelo desde Perfil, Reloj y otras apps");
+                            return;
+                        }
+                    }
+                } finally {
+                    in.close();
+                }
+                JSONObject o = new JSONObject();
+                o.put("name", host.displayName(uri));
+                o.put("b64", Base64.encodeToString(buf.toByteArray(), Base64.NO_WRAP));
+                host.sendToPage("archivo", o.toString());
+            } catch (Exception e) {
+                host.toastFromAnyThread("No se pudo abrir el archivo");
+            }
+        }
+    }
+
+    String displayName(Uri u) {
+        String name = null;
+        try {
+            Cursor c = getContentResolver().query(u, new String[]{ OpenableColumns.DISPLAY_NAME }, null, null, null);
+            if (c != null) {
+                if (c.moveToFirst()) name = c.getString(0);
+                c.close();
+            }
+        } catch (Exception e) {
+            // Algunas apps no dan el nombre; se usa el del enlace.
+        }
+        return name != null ? name : String.valueOf(u.getLastPathSegment());
     }
 
     WebView webView() {
@@ -94,13 +252,14 @@ public class MainActivity extends Activity {
         pendingFilePicker = cb;
     }
 
-    void startFilePicker() {
+    void startFilePicker(boolean many) {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         // Backups are .json, but file managers often report them as
         // octet-stream, so accept anything and let the app validate it.
         intent.setType("*/*");
-        startActivityForResult(Intent.createChooser(intent, "Elige tu respaldo"), REQ_PICK_FILE);
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many);
+        startActivityForResult(Intent.createChooser(intent, "Elige el archivo"), REQ_PICK_FILE);
     }
 
     void cancelFilePicker() {
@@ -112,6 +271,17 @@ public class MainActivity extends Activity {
 
     /** Keeps the app on its own local page; nothing here should navigate away. */
     static class LocalOnlyClient extends WebViewClient {
+        private final MainActivity host;
+
+        LocalOnlyClient(MainActivity host) {
+            this.host = host;
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            host.onPageReady();
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri u = request.getUrl();
@@ -133,7 +303,7 @@ public class MainActivity extends Activity {
                                          FileChooserParams params) {
             host.setPendingFilePicker(callback);
             try {
-                host.startFilePicker();
+                host.startFilePicker(params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
             } catch (Exception e) {
                 host.cancelFilePicker();
                 host.toast("No se encontró una app para elegir archivos");
@@ -205,9 +375,39 @@ public class MainActivity extends Activity {
             host.toastFromAnyThread(message);
         }
 
+        /** "no" (sin Health Connect), "permiso" (falta darlo) o "listo". */
+        @JavascriptInterface
+        public String hcStatus() {
+            if (!HealthReader.available(host)) return "no";
+            return HealthReader.granted(host) ? "listo" : "permiso";
+        }
+
+        @JavascriptInterface
+        public void hcConnect() {
+            host.runOnUiThread(new AskHealth(host));
+        }
+
+        @JavascriptInterface
+        public void hcRead(int days) {
+            host.readHealth(Math.max(1, Math.min(365, days)));
+        }
+
         @JavascriptInterface
         public void failed() {
             host.toastFromAnyThread("No se pudo generar el respaldo");
+        }
+    }
+
+    static class AskHealth implements Runnable {
+        private final MainActivity host;
+
+        AskHealth(MainActivity host) {
+            this.host = host;
+        }
+
+        @Override
+        public void run() {
+            host.askHealth();
         }
     }
 
@@ -276,8 +476,14 @@ public class MainActivity extends Activity {
         }
         if (pendingFilePicker == null) return;
         Uri[] result = null;
-        if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-            result = new Uri[]{ data.getData() };
+        if (resultCode == RESULT_OK && data != null) {
+            ClipData many = data.getClipData();
+            if (many != null && many.getItemCount() > 0) {
+                result = new Uri[many.getItemCount()];
+                for (int i = 0; i < result.length; i++) result[i] = many.getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                result = new Uri[]{ data.getData() };
+            }
         }
         pendingFilePicker.onReceiveValue(result);
         pendingFilePicker = null;
@@ -308,6 +514,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        // Cada vez que vuelves a la app se buscan sesiones nuevas del reloj.
+        if (pageReady) sendToPage("resume", "");
     }
 
     @Override

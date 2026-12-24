@@ -18,6 +18,8 @@ pwa/                 versión web instalable
   icon-*.png         iconos (binarios: si los pierdes, regenéralos con icongen.html)
   LEEME.md           cómo subirla a Netlify/GitHub Pages e instalarla
 
+servidor/            cuentas con PIN (Apps Script), todavía sin publicar
+
 android/             APK nativo (WebView que empaqueta la app)
   app/src/main/…     manifiesto, MainActivity.java, recursos
   app/src/main/assets/index.html   GENERADO — copia de pwa/index.html
@@ -226,6 +228,38 @@ Probado con 20 448 combinaciones de respuestas: sin errores, ninguna sesión con
 
 - **Peso muerto y sentadillas usan la tabla general de repeticiones**, no la de la prensa
   de pierna: 3–7 en fuerza y 7–14 en ganar músculo (antes 3–11 y 11–18).
+
+### Rehecha alrededor de una semana real (24-dic-2026)
+
+Se probó viviendo la semana de un bombero del T1: bici al trabajo, entrenar en base, correr
+al salir, boulder el sábado, día económico el domingo, box fijo los lunes.
+
+- **Navegación**: Hoy · Plan · **+** · Progreso · Perfil. Sin secciones bloqueadas. El botón
+  Atrás del teléfono regresa una pantalla (`pushNav`, `popstate`).
+- **Una sola puerta para registrar** (`openLogMenu`, `openLog`): 10 actividades. Carrera, bici
+  y caminata van a `state.cardio`; lo demás a `state.activities`. **Atajos** de un toque
+  (`state.shortcuts`). Boulder por color (sin convertir a grado) o por grado V.
+- **Varias metas** (`state.training.goals`, en orden de prioridad) y meta nueva de condición
+  bomberil. `mergedSequence` da a cada meta al menos una sesión de lo suyo si hay días.
+- **Actividades fijas** (`setup.fixed`) y **excepciones de turno** (`workCycle.exceptions`):
+  día económico, vacaciones, permiso, cubrir turno. El rol no se mueve.
+- **Sueño y guardias** (`readiness`, `sessionFor`): lo pesado va al día de salida, la víspera
+  va controlada y con menos de 5–6 h se aligera o se descansa. Fuentes en la Guía.
+- **Reloj y otras apps** (`reloj.js` dentro de la fuente): ZIP (también el cifrado de Xiaomi),
+  TCX, GPX, FIT, CSV, export.xml de Apple y JSON de Google Fit. Una salida grabada con Google
+  Fit y con el reloj se junta en una: distancia de Fit, pulso del reloj (`sameOuting`).
+  Probado con un Takeout real de 9 051 archivos: 23 s, 3 877 salidas. Los formatos de Xiaomi,
+  Garmin, Strava, FIT y Apple se probaron con archivos fabricados, no con exportaciones reales.
+- **Health Connect** (solo APK, Android 14+): `HealthReader.java`, solo lectura.
+- **Si los datos no se pueden leer, no se pisan**: se aparta una copia (`:sin-leer`).
+
+### Cuentas (hechas, SIN publicar)
+
+`servidor/` es un Apps Script para una hoja del Drive de la Coordinación: entrada con número de
+empleado o plaza y PIN de 6 números. `node servidor/prueba.js` lo prueba sin Google, con
+personas inventadas. **El personal nunca va en este repositorio.** En la app, "Mi cuenta" no
+aparece mientras `SERVER_URL` esté vacío; al publicarlo hay que poner esa dirección y dar
+permiso de internet al APK (hoy no lo tiene).
 
 ### Dónde vive
 - **GitHub**: `jotranmaximiliano-lgtm/peldano`. Cada push a `main` publica `pwa/` en

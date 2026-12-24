@@ -9,8 +9,11 @@ App que arma entrenamientos según la meta de cada persona y lleva su registro: 
 
 ## Qué hace
 
-- Pregunta la meta, los días, el tiempo, el equipo y la experiencia, y con eso arma las sesiones.
+- Admite varias metas a la vez y reparte los días entre ellas.
+- Pregunta los días, el tiempo, el equipo y la experiencia, y con eso arma las sesiones.
 - Con rol 24×48, los días se eligen sobre un calendario de 3 semanas con los turnos bloqueados.
+- Ajusta las sesiones según lo que dormiste y tu próxima guardia.
+- Trae entrenamientos de relojes y otras apps: por Health Connect en Android, o por archivo.
 - Cada número lleva su fuente en la Guía, y lo que es criterio de la app se dice.
 
 ## Privacidad
