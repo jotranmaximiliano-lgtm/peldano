@@ -1,3 +1,4 @@
+# Cómo trata Git cada tipo de archivo: saltos de línea y binarios.
 * text=auto
 *.bat text eol=crlf
 *.png binary

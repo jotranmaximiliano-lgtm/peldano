@@ -2,11 +2,15 @@
 //   node servidor/prueba.js          corre las pruebas
 //   node servidor/prueba.js 8766     además queda sirviendo en ese puerto, para probar la app
 const fs = require('fs'), vm = require('vm'), cr = require('crypto'), path = require('path');
+// Apps Script usa bytes con signo y Node sin signo: `sg` y `un` pasan de uno a otro.
 const sg = b => Array.from(b, x => (x << 24) >> 24), un = a => Buffer.from(a.map(x => x & 255));
+// Lo que en Google serían la hoja, Drive, las propiedades y la memoria temporal.
 const hojas = {}, archivos = {}, props = {}, cache = {};
+// Imita una pestaña de Google Sheets con lo mínimo que usa el servidor.
 function Hoja() { const f = []; return { f, getLastRow: () => f.length, setFrozenRows() {}, deleteRow: n => f.splice(n - 1, 1),
   getRange: (r, c, n, m) => ({ getValues: () => Array.from({ length: n }, (_, i) => Array.from({ length: m }, (_, j) => (f[r - 1 + i] || [])[c - 1 + j] ?? '')), setNumberFormat() { return this; }, clearContent() { f.splice(r - 1, n); },
     setValues(v) { v.forEach((x, i) => { f[r - 1 + i] = x.map(String); }); return this; } }) }; }
+// Los servicios de Google que Codigo.js espera encontrar, en versión de mentira.
 const g = { console, Date, JSON, Math, Object, Number, String, Array,
   Utilities: { newBlob: t => ({ getBytes: () => sg(Buffer.from(t)), getDataAsString: () => un(t).toString() }), base64EncodeWebSafe: b => un(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'), base64DecodeWebSafe: t => sg(Buffer.from(t.replace(/-/g, '+').replace(/_/g, '/'), 'base64')),
     computeHmacSha256Signature: (m, k) => sg(cr.createHmac('sha256', un(k)).update(un(m)).digest()), computeDigest: (a, t) => sg(cr.createHash('sha256').update(t).digest()), DigestAlgorithm: { SHA_256: 1 }, getUuid: () => cr.randomUUID(), formatDate: d => d.toISOString().slice(0, 10) },

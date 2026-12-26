@@ -26,3 +26,6 @@ servidor/.clasp.json
 personal*.json
 
 servidor/temporal.js
+
+# Manual para la Coordinación: se comparte aparte
+Manual de *.pdf

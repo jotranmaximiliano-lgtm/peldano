@@ -23,7 +23,12 @@
   button, input, select, textarea { font-family: inherit; font-size: 100%; }
 </style>
 </head>
-<body><style>
+<body><!--
+  Peldaño: la app completa en un archivo. Tiene tres partes: estilos (CSS), estructura de la
+  página (HTML) y lógica (JavaScript). Este archivo es la fuente: build-pwa.ps1 genera a partir
+  de él pwa/index.html, y esa copia no se edita a mano. Más detalle en LEEME.md.
+-->
+<style>
   /* ==========================================================================
      Sistema visual (dic-2026). Tres reglas que sostienen todo lo demás:
        1. El naranja solo marca lo que se toca o lo que está elegido. Los números,
@@ -48,8 +53,7 @@
   }
 
   :root {
-    /* Tells the UA to paint native widgets (date picker, text fields, scrollbars)
-       in the same theme as the page. Without it they render light on dark. */
+    /* Pide al navegador que sus propios controles (fechas, campos, barras) usen también el tema. */
     color-scheme: light dark;
     --bg: #edf0ee;
     --surface: #ffffff;
@@ -96,8 +100,8 @@
       --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
     }
   }
-  /* The artifact viewer's theme toggle stamps data-theme on the root element,
-     so these must win over the media query in both directions. */
+  /* El tema elegido a mano (data-theme en la raíz) debe ganarle al del sistema,
+     en los dos sentidos. */
   :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #0e110f;
@@ -135,6 +139,7 @@
     --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
   }
 
+  /* Bases: tamaños, fondo, letra y foco */
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
@@ -147,7 +152,7 @@
     word-spacing: 0.08em;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
-    /* dvh follows Chrome Android's collapsing URL bar; vh is the fallback. */
+    /* dvh sigue la barra de direcciones de Chrome en Android cuando se esconde; vh es el respaldo. */
     min-height: 100vh;
     min-height: 100dvh;
   }
@@ -159,12 +164,13 @@
     stroke-linecap: round; stroke-linejoin: round;
   }
 
+  /* Marco de la app y encabezado */
   .shell {
     max-width: 600px;
     margin: 0 auto;
     min-height: 100vh;
     min-height: 100dvh;
-    /* Clear the fixed tab bar plus the gesture area on edge-to-edge phones. */
+    /* Deja libre el espacio de la barra de pestañas y de los gestos del teléfono. */
     padding-bottom: calc(80px + env(safe-area-inset-bottom));
     position: relative;
   }
@@ -220,6 +226,7 @@
     outline-offset: 2px;
   }
 
+  /* Pantallas, tarjetas y etiquetas */
   main { padding: 0 0 8px; }
   .view, .subview { display: none; flex-direction: column; gap: 8px; }
   .view.active, .subview.active { display: flex; }
@@ -235,7 +242,7 @@
   .section-label { font-size: 1.0625rem; font-weight: 700; line-height: 1.25; margin: 0; }
   .section-label + .field-row { margin-top: 12px; }
 
-  /* Lift cards — the header is a <button>, reset to look like the card row it is. */
+  /* Tarjetas de ejercicio. La cabecera es un <button> con apariencia de renglón. */
   .lift-card .lift-head {
     display: flex;
     align-items: flex-start;
@@ -258,6 +265,7 @@
   .lift-stat .unit { font-size: var(--fs-sm); color: var(--text-muted); }
   .lift-stat .rel { display: block; color: var(--text); font-weight: 600; }
 
+  /* Gráficas y leyendas */
   .chart-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
   .chart-card-head .unit-toggle { flex: 0 1 210px; }
   .strength-chart-svg { display: block; width: 100%; height: auto; margin-top: 14px; }
@@ -282,6 +290,7 @@
   .sparkline-row svg { flex: 1; min-width: 0; height: 34px; display: block; }
   .empty-hint { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.45; text-wrap: pretty; }
 
+  /* Detalle de una tarjeta y campos de formulario */
   .lift-detail { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); display: none; }
   .lift-detail.open { display: block; }
 
@@ -296,7 +305,7 @@
   input[type="email"], input[type="tel"], input[type="password"], select {
     font: inherit;
     font-variant-numeric: tabular-nums;
-    /* 16px is the threshold below which Chrome Android zooms in on focus. */
+    /* Con menos de 16px, Chrome en Android acerca la pantalla al tocar el campo. */
     font-size: 16px;
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -326,6 +335,7 @@
   }
   .unit-toggle button.active { background: var(--text); color: var(--surface); }
 
+  /* Botones */
   .btn {
     font: inherit;
     font-weight: 600;
@@ -353,6 +363,7 @@
   .btn-row .btn { flex: 1 1 auto; }
   .btn .ico { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.25em; margin-right: 0.4em; stroke-width: 2; }
 
+  /* Cajas de cálculo */
   .calc-box {
     margin-top: 10px;
     background: var(--surface-2);
@@ -368,7 +379,7 @@
   .calc-box .calc-result { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.0625rem; }
   .calc-box input[type="number"] { width: 64px; }
 
-  /* Set-by-set entry */
+  /* Captura serie por serie */
   .set-row { display: grid; grid-template-columns: 16px 1fr 10px 1fr 20px 66px 44px; align-items: center; gap: 5px; margin-bottom: 8px; }
   .set-row:only-child { grid-template-columns: 16px 1fr 10px 1fr 20px 72px 0; }
   .set-row select.set-rir { padding: 8px 4px; font-size: var(--fs-sm); text-align: center; min-width: 0; }
@@ -377,6 +388,7 @@
   .failure-row { display: flex; align-items: center; gap: 10px; font-size: 0.9375rem; margin: 10px 0 0; min-height: 44px; cursor: pointer; }
   .failure-row input { width: 22px; height: 22px; flex: none; accent-color: var(--accent); }
 
+  /* Tablas de historial */
   table.history { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: var(--fs-sm); }
   table.history th, table.history td { text-align: left; padding: 8px 6px 8px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
   table.history th { color: var(--text-muted); font-weight: 500; }
@@ -387,7 +399,7 @@
     color: var(--text-muted);
     cursor: pointer;
     font-size: 1.25rem;
-    /* 44px minimum touch target: these sit next to each other in dense lists. */
+    /* 44px como mínimo para tocar: en las listas estos botones van muy juntos. */
     min-width: 44px;
     min-height: 44px;
     padding: 0 6px;
@@ -422,6 +434,7 @@
   .chip.active, .pick.active { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
   @media (hover: hover) { .pick:not(:disabled):hover { border-color: var(--text-muted); } .pick.active:hover { border-color: var(--accent); } }
 
+  /* Resumen y barras por grado */
   .pyramid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 16px 14px; margin: 14px 0 4px; }
   .pyramid-stats .stat .num { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; display: block; font-variant-numeric: tabular-nums; }
   .pyramid-stats .stat .lbl { font-size: var(--fs-sm); color: var(--text-muted); }
@@ -432,7 +445,7 @@
   .grade-bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--s3); border-radius: 0 4px 4px 0; transition: width 0.25s ease; }
   .grade-row .grade-count { font-size: var(--fs-sm); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 
-  /* Vertical grade chart (Boulder / Deportiva) */
+  /* Gráfica vertical por grado (Boulder y Deportiva) */
   .grade-chart { display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; padding: 6px 0 2px; margin-top: 14px; }
   .grade-col { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1 0 34px; max-width: 48px; }
   .grade-col .col-count { font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; min-height: 1.45em; }
@@ -442,6 +455,7 @@
   .grade-col.is-base .col-label { background: var(--surface-2); color: var(--text); font-weight: 700; }
   .grade-col.is-meta .col-label { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); font-weight: 700; }
 
+  /* Colores de presa y listas de registros */
   .color-picker { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
   .color-swatch { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--text-muted); cursor: pointer; padding: 0; }
   .color-swatch.none { background: var(--surface-2); color: var(--text-muted); font-size: 1.25rem; line-height: 1; }
@@ -553,6 +567,7 @@
   .ct-sub { width: 44px; font-size: 1.4rem !important; }
   .ct-sub:disabled { visibility: hidden; }
 
+  /* Atajos y orden de las metas */
   .sc { display: inline-flex; }
   .sc-del { border: 0; background: none; color: var(--text-muted); font-size: 1.25rem; min-width: 40px; min-height: 44px; cursor: pointer; }
   .opt-n { display: inline-block; min-width: 1.5em; border-radius: 5px; background: var(--accent); color: var(--accent-ink); text-align: center; font-weight: 700; margin-right: 3px; }
@@ -602,6 +617,7 @@
   .day-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
   .day-foot .btn { flex: 1 1 auto; }
 
+  /* Diario */
   .log-row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); font: inherit; text-align: left; padding: 10px 0; min-height: 60px; cursor: pointer; }
   .log-txt { flex: 1; min-width: 0; font-size: 1rem; line-height: 1.3; }
   .log-txt b { font-weight: 600; }
@@ -610,6 +626,7 @@
   .log-day { margin: 22px 0 6px; font-size: 0.9375rem; font-weight: 700; }
   .log-day:first-child { margin-top: 0; }
 
+  /* Menú de Perfil */
   .menu-list { padding-block: 4px; }
   .menu-list button { display: grid; grid-template-columns: 24px 1fr 16px; column-gap: 14px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); font: inherit; padding: 12px 0; min-height: 64px; cursor: pointer; align-items: center; }
   .menu-list button:first-child, .menu-list button[hidden] + button { border-top: 0; }
@@ -619,6 +636,7 @@
   .menu-list b { grid-column: 2; font-weight: 600; line-height: 1.3; align-self: end; }
   .menu-list small { grid-column: 2; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.3; align-self: start; }
 
+  /* Barra de bloques por color */
   .color-bar { display: grid; grid-template-columns: 74px 1fr 32px; align-items: center; gap: 8px; margin: 6px 0; font-size: var(--fs-sm); }
   .color-bar i { height: 16px; border-radius: 0 4px 4px 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent); }
   .color-bar b { font-variant-numeric: tabular-nums; text-align: right; }
@@ -671,6 +689,7 @@
   .plan-notes { border-top: 1px solid var(--border); padding-top: 12px; }
   .plan-notes p { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--text-muted); }
 
+  /* Ajustes del plan */
   .plan-settings { display: none; }
   .plan-settings.open { display: grid; gap: 8px; }
 
@@ -729,10 +748,12 @@
   .fms-chip.active { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
   .fms-chip.zero.active { background: var(--danger); border-color: var(--danger); color: var(--danger-ink); }
 
+  /* Notas sobre supuestos y límites */
   .assumption { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.5; }
   .assumption:not(.card) { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
   .card.assumption { background: none; padding-block: 12px; }
 
+  /* Aviso breve al pie */
   .toast {
     position: fixed;
     left: 50%;
@@ -755,11 +776,12 @@
   .toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; }
   .toast button { border: 0; border-radius: 8px; min-height: 44px; padding: 0 16px; font: inherit; font-weight: 700; background: var(--bg); color: var(--text); cursor: pointer; white-space: nowrap; }
 
+  /* Primer paso para quien empieza */
   .step-card { padding-block: 26px 22px; }
   .step-title { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.028em; line-height: 1.08; margin: 0 0 8px; text-wrap: balance; }
   .step-body { font-size: 1rem; color: var(--text-muted); margin: 0 0 18px; text-wrap: pretty; }
 
-  /* Metrics grid (IMC, TMB, FC) */
+  /* Medidas de salud (IMC, TMB, pulso) */
   .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; margin-top: 14px; }
   .metric-tile .m-val { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.025em; display: block; line-height: 1.15; font-variant-numeric: tabular-nums; }
   .metric-tile .m-lbl { font-size: var(--fs-sm); font-weight: 600; display: block; }
@@ -767,18 +789,19 @@
   .m-good, .m-warn { color: inherit; }
   .m-bad { color: var(--danger); }
 
+  /* Zonas de pulso */
   .zone-row { display: grid; grid-template-columns: 66px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
   .zone-row .z-tag { font-weight: 700; font-size: var(--fs-xs); text-align: center; border-radius: 5px; padding: 4px 0; font-variant-numeric: tabular-nums; }
   .zone-row .z-bpm { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-  /* Weekly planner */
+  /* Semana armada a mano */
   .plan-row { display: grid; grid-template-columns: 88px 1fr; gap: 8px; align-items: center; padding: 5px 0; }
   .plan-row label { font-size: var(--fs-sm); font-weight: 600; }
   .plan-day { padding: 12px 0; border-top: 1px solid var(--border); }
   .plan-day-name { font-size: 0.9375rem; font-weight: 700; }
   .plan-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
-  /* Month calendar */
+  /* Calendario del mes */
   .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
   .cal-title { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; }
   .cal-title::first-letter { text-transform: uppercase; }
@@ -795,7 +818,7 @@
   .cal-marks { display: flex; gap: 1px; min-height: 17px; color: var(--text-muted); }
   .cal-day.is-shift .cal-marks { color: inherit; }
   .cal-marks .ico { width: 17px; height: 17px; }
-  /* The check is a second, non-colour cue that something was logged. */
+  /* La palomita es una segunda señal, además del color, de que hay algo registrado. */
   .cal-marks .is-check { color: var(--accent-2); }
   .cal-day.is-shift .is-check { color: inherit; }
   .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; font-size: var(--fs-sm); color: var(--text-muted); }
@@ -807,6 +830,7 @@
   .lg-check .ico { width: 16px; height: 16px; stroke-width: 3; }
   .cal-legend u { text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
+  /* Pantalla mediana */
   @media (min-width: 600px) {
     main > .view .card { border-radius: 16px; }
     :root { --pad: 24px; }
@@ -823,6 +847,7 @@
     .sheet { inset: 5vh 0; border-radius: 20px; box-shadow: 0 0 0 100vmax rgba(8, 12, 9, 0.55); }
     .toast { bottom: 28px; }
   }
+  /* Teléfonos angostos */
   @media (max-width: 350px) {
     :root { --pad: 14px; }
     .set-row { grid-template-columns: 12px 1fr 8px 1fr 18px 56px 40px; gap: 3px; }
@@ -832,12 +857,14 @@
     .ct-sub { width: 36px; }
   }
 
+  /* Sin animaciones para quien las desactivó en su teléfono */
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
 </style>
 
 <div class="shell">
+  <!-- Encabezado: flecha de regreso, título de la pantalla y accesos del día -->
   <header class="top">
     <div class="brand">
       <button class="icon-btn" id="viewBack" aria-label="Atrás" data-ico="izq" hidden></button>
@@ -849,9 +876,11 @@
     </div>
   </header>
 
+  <!-- Pantallas. Solo una está a la vista; el JavaScript llena su contenido al entrar -->
   <main>
     <section class="view active" id="view-hoy"></section>
     <section class="view" id="view-entrenamientos"></section>
+    <!-- Progreso, con cuatro secciones -->
     <section class="view" id="view-registro">
       <div class="chip-row" id="registro-subnav" role="tablist" aria-label="Tipo de entrenamiento">
         <button class="chip active" data-subview="diario" role="tab" aria-selected="true">Diario</button>
@@ -865,6 +894,7 @@
       <div class="subview" id="view-escalada"></div>
     </section>
     <section class="view" id="view-nutricion"></section>
+    <!-- Perfil: menú, respaldo y secciones -->
     <section class="view" id="view-perfil">
       <div class="subview active" id="view-perfil-menu">
         <div class="card menu-list">
@@ -896,6 +926,7 @@
     <section class="view" id="view-cuenta"></section>
   </main>
 
+  <!-- Barra de pestañas. El botón del centro abre "¿Qué hiciste?" -->
   <nav class="tabbar" aria-label="Secciones">
     <button class="tab-btn active" data-view="hoy" aria-current="page"><span data-ico="hoy"></span>Hoy</button>
     <button class="tab-btn" data-view="entrenamientos"><span data-ico="plan"></span>Plan</button>
@@ -904,11 +935,33 @@
     <button class="tab-btn" data-view="perfil"><span data-ico="perfil"></span>Perfil</button>
   </nav>
 
+  <!-- Panel que sube desde abajo para anotar, y aviso breve al pie -->
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
 <script>
+/* ==========================================================================
+   Peldaño: toda la lógica de la app, sin librerías ni conexión.
+
+   Cómo funciona, en cuatro ideas:
+     1. `state` guarda lo que la persona registra y configura. Vive en su teléfono
+        (localStorage). save() lo escribe; loadState() y normalizeState() lo leen.
+     2. El plan no se guarda: se calcula con las respuestas de la persona.
+        planSequence() decide el orden, slotForDate() qué toca cada fecha,
+        buildSession() los ejercicios y sessionFor() lo ajusta al sueño y a la guardia.
+     3. Cada pantalla tiene una función render… que la pinta al entrar (ver RENDERERS).
+        Las funciones wire… conectan sus botones.
+     4. La cuenta con PIN es opcional. Solo api() usa la red.
+
+   Orden del archivo:
+     Iconos, ejercicios y actividades · Guía · Fechas y rol 24×48 · Estado inicial
+     FMS y pruebas físicas · Metas y cargas · Generador del plan y de las sesiones
+     Lectura y guardado · Cálculos (1RM, salud, cardio) · Progreso: Fuerza y Cardio
+     Guía · Registro y diario · Atajos · Turnos y sueño · Hoy · Calendario y Plan
+     Movilidad y pruebas · Reloj y otras apps · Mi cuenta · Health Connect
+     Perfil · Nutrición · Escalada · Navegación · Respaldo · Arranque
+   ========================================================================== */
 (function () {
   "use strict";
 
@@ -943,11 +996,15 @@
     lista: '<rect x="4.8" y="4.5" width="14.4" height="16.5" rx="2.5"/><path d="M9 3h6v3.500H9zM8.8 11.500h6.400M8.8 15.500h4"/>',
     guia: '<path d="M12 6.500C10 5 7 4.5 3.5 4.500v14c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-14c-3.5 0-6.5.5-8.5 2zM12 6.500v14"/>'
   };
+  // Devuelve el SVG del icono k de ICONS, listo para insertarse en el HTML.
   function ico(k) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + "</svg>"; }
   // El HTML fijo pide el suyo con data-ico.
   document.querySelectorAll("[data-ico]").forEach(function (e) { e.insertAdjacentHTML("afterbegin", ico(e.getAttribute("data-ico"))); });
 
+  // Clave de localStorage donde vive todo el registro. No cambiarla: los teléfonos perderían
+  // de vista sus datos.
   var STORAGE_KEY = "cimaMarca:v1";
+  // Kilos por libra (valor exacto).
   var KG_PER_LB = 0.45359237;
   // Las tablas de historial se pensaron para decenas de sesiones tecleadas a mano.
   // Una importación de Google Fit puede traer miles: pintarlas todas mete decenas de
@@ -955,6 +1012,8 @@
   // más recientes y se dice cuántas hay debajo; el dato completo sigue guardado.
   var HISTORY_MAX_ROWS = 60;
 
+  // Ejercicios de fuerza que trae la app. La persona puede agregar los suyos
+  // (state.customLifts).
   var BUILTIN_LIFTS = [
     { id: "peso_muerto", name: "Peso muerto", sub: "Bisagra de cadera · barra o mancuernas" },
     { id: "sentadilla_zercher", name: "Sentadilla Zercher", sub: "Sentadilla · barra en codos" },
@@ -972,10 +1031,10 @@
     dominadas: "var(--s5)"
   };
 
-  // Colors handed out to user-added exercises, in order.
+  // Colores para los ejercicios que agrega la persona, en orden.
   var CUSTOM_PALETTE = ["var(--s6)", "var(--s7)", "var(--s8)", "#0d9488", "#a16207", "#6366f1", "#84a016", "#0891b2"];
 
-  // Built-in entries keep their fixed color; custom ones cycle the palette by position.
+  // Lo que trae la app tiene color fijo; lo agregado toma el siguiente de la paleta.
   function seriesColor(id, builtinMap, customList) {
     if (builtinMap[id]) return builtinMap[id];
     var idx = customList.map(function (c) { return c.id; }).indexOf(id);
@@ -1000,16 +1059,22 @@
     return L > 0.179 ? "#151505" : "#ffffff";
   }
 
+  // Color de un ejercicio de fuerza en gráficas y listas.
   function liftColor(id) {
  return seriesColor(id, LIFT_COLORS, state.customLifts); }
+  // Color de una actividad de cardio en gráficas y listas.
   function cardioColor(id) { return seriesColor(id, CARDIO_COLORS, state.customCardio); }
 
+  // Ejercicios de fuerza disponibles: los de la app más los que agregó la persona.
   function getLifts() { return BUILTIN_LIFTS.concat(state.customLifts); }
+  // Actividades de cardio disponibles: las de la app más las que agregó la persona.
   function getCardioCats() { return BUILTIN_CARDIO_CATS.concat(state.customCardio); }
+  // Dice si el ejercicio lo agregó la persona (y por eso se puede borrar).
   function isCustomLift(id) { return state.customLifts.some(function (l) { return l.id === id; }); }
+  // Dice si la actividad de cardio la agregó la persona.
   function isCustomCardio(id) { return state.customCardio.some(function (c) { return c.id === id; }); }
 
-  // Stable, collision-free id from a user-typed name.
+  // Id estable y sin repetir a partir del nombre que escribió la persona.
   function makeId(name, existingIds) {
     var base = name.toLowerCase()
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -1019,14 +1084,16 @@
     return id;
   }
 
-  // Macro energy density (kcal per gram) — used by the Nutrición calculator
+  // Energía de cada macronutriente (kcal por gramo), para Nutrición.
   var KCAL_PER_G = { carbs: 4, fat: 9, protein: 4 };
 
+  // Nombres de los días, en el orden de Date.getDay() (0 = domingo).
   var DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  // Orden en que se muestran: la semana empieza en lunes.
   var WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Lunes-first display order
 
-  // What can be planned on a day. `sub` routes the "Registrar" button to the right
-  // section; `icon` is what the calendar shows. A day can hold several.
+  // Lo que se puede planear en un día. `sub` dice a qué sección lleva "Registrar"; `icon`
+  // es lo que muestra el calendario. Un día puede tener varias.
   var PLAN_ACTIVITIES = {
     fuerza: { label: "Fuerza", icon: ico("fuerza"), sub: "fuerza" },
     cardio: { label: "Carrera", icon: ico("carrera"), sub: "cardio", cardioCat: "carrera" },
@@ -1053,6 +1120,8 @@
     otro: { label: "Otra cosa", icon: ico("otro") }
   };
 
+  // Valores iniciales de Nutrición: reparto de macros y de comidas. Las kcal salen de los
+  // datos de cada persona.
   var NUTRITION_DEFAULTS = {
     dailyKcal: null, // se calcula con tus datos: una cifra fija sería la de otra persona
     pctCarbs: 0.6,
@@ -1067,10 +1136,13 @@
     ]
   };
 
+  // Color fijo de cada actividad de cardio de la app.
   var CARDIO_COLORS = { carrera: "var(--s2)", ciclismo: "var(--s1)", caminata: "var(--s3)" };
 
+  // Grado V más alto que se muestra al empezar.
   var GRADE_MAX_DEFAULT = 10;
 
+  // Tipos de agarre que se pueden anotar en Moonboard.
   var HOLD_TYPES = ["Regleta", "Bidedo", "Monodedo", "Cazoleta", "Pinza", "Romo"];
 
   // Standard French-sport <-> YDS conversion (industry table, not a personal calibration)
@@ -1085,8 +1157,8 @@
     { fr: "9a", yds: "5.14d" }
   ];
 
-  // Rocódromo color tags for Boulder. No official color-to-V standard exists — this is
-  // just a label the climber attaches; it does not drive the V-grade shown or logged.
+  // Colores de presa del rocódromo para Boulder. No hay una equivalencia oficial de color a
+  // grado V: es una etiqueta de quien escala y no cambia el grado que se muestra ni se guarda.
   var COLOR_GRADES = [
     { name: "Blanco", hex: "#f4f4ef" },
     { name: "Amarillo", hex: "#eab308" },
@@ -1096,12 +1168,14 @@
     { name: "Morado/Negro", hex: "#3b1f52" }
   ];
 
+  // Modalidades de escalada, cada una con su pantalla en Progreso.
   var CLIMB_CATS = [
     { id: "boulder", name: "Boulder", type: "vgrade" },
     { id: "moonboard", name: "Moonboard", type: "holds" },
     { id: "deportiva", name: "Deportiva", type: "frenchyds" }
   ];
 
+  // Actividades de cardio que trae la app, con la medida que las resume (ritmo o velocidad).
   var BUILTIN_CARDIO_CATS = [
     { id: "carrera", name: "Carrera / Trote", sub: "Distancia, tiempo y calorías", metric: "pace" },
     { id: "ciclismo", name: "Ciclismo", sub: "Distancia, tiempo y calorías", metric: "speed" },
@@ -1302,6 +1376,7 @@
     }
   ];
 
+  // Las cuatro fases de una sesión, tal como las muestra la Guía.
   var ROUTINE_PHASES = [
     {
       title: "Pre-calentamiento",
@@ -1338,17 +1413,20 @@
     }
   ];
 
+  // La fecha de hoy en hora local, como "AAAA-MM-DD".
   function todayISO() {
     return dateToISO(new Date());
   }
+  // Convierte un Date a "AAAA-MM-DD" en hora local (toISOString daría el día en UTC).
   function dateToISO(d) {
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
+  // Convierte "AAAA-MM-DD" a un Date a medianoche local.
   function parseISODate(dateStr) {
     var parts = dateStr.split("-");
     return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
   }
-  // 24h-on / 48h-off shift: work days recur every 3 days from the anchor date.
+  // Rol de 24 h de trabajo por 48 de descanso: se repite cada 3 días desde la fecha de un turno.
   function isFirefighter() { return state.workCycle.profile === "bombero"; }
   // Lo que dice el rol, sin mirar permisos ni cambios.
   function baseWorkDay(dateStr) {
@@ -1363,16 +1441,22 @@
   }
   // Día económico, vacaciones, permiso (work: false) o turno que cubres (work: true).
   function shiftException(dateStr) { return state.workCycle.exceptions[dateStr] || null; }
+  // Dice si ese día se trabaja, contando excepciones como vacaciones o turnos cubiertos.
   function isWorkDay(dateStr) {
     var ex = isFirefighter() ? shiftException(dateStr) : null;
     return ex ? ex.work : baseWorkDay(dateStr);
   }
+  // Dice si ese día hay guardia de 24 h de verdad, ya con las excepciones aplicadas.
   function onShift(dateStr) { return isFirefighter() && isWorkDay(dateStr); }
+  // Dice si al rol le toca guardia ese día, sin contar excepciones.
   function rolShift(dateStr) { return isFirefighter() && baseWorkDay(dateStr); }
+  // Actividades que la persona hace siempre ese día de la semana (por ejemplo, box los lunes).
   function fixedFor(dateStr) {
     var dow = parseISODate(dateStr).getDay();
     return state.training.setup.fixed.filter(function (f) { return f.dow === dow; }).map(function (f) { return f.act; });
   }
+  // Actividades previstas para una fecha: del plan automático más las fijas, o de la semana
+  // armada a mano.
   function plannedFor(dateStr) {
     if (state.training.mode === "auto") {
       var slot = slotForDate(dateStr);
@@ -1381,6 +1465,7 @@
     var list = state.workCycle.weekPlan[parseISODate(dateStr).getDay()];
     return Array.isArray(list) ? list : [];
   }
+  // Dice si ese día hay algo registrado, de cualquier tipo.
   function hasAnyLogOnDate(dateStr) {
     var found = false;
     getLifts().forEach(function (l) {
@@ -1398,6 +1483,8 @@
     return found;
   }
 
+  // Estado inicial de una persona nueva. Nada viene elegido: ni meta, ni jornada, ni semana,
+  // ni kcal.
   function defaultState() {
     var lifts = {};
     BUILTIN_LIFTS.forEach(function (l) {
@@ -1436,7 +1523,7 @@
     };
     var workCycle = {
       anchorDate: "",
-      // Ideal week: what the user wants to do on each weekday when they are not on shift.
+      // Semana ideal: qué quiere hacer cada día de la semana cuando no está de turno.
       // Keyed by Date.getDay() (0=domingo ... 6=sábado).
       // "bombero": turno de 24 h cada 3 días desde anchorDate; ese día no se entrena.
       // "civil": jornada normal en los días marcados; ahí sí se puede entrenar.
@@ -1480,7 +1567,6 @@
     };
   }
 
-  // Rebuilds a complete, valid state from whatever shape `parsed` happens to have.
   // ==========================================================================
   // FMS — Functional Movement Screen
   // --------------------------------------------------------------------------
@@ -1501,6 +1587,8 @@
   // Lo único que grita aquí es un 0, que significa dolor.
   // ==========================================================================
 
+  // Los siete patrones del FMS. `bilateral` se puntúa por lado; `clearing` es su prueba de
+  // dolor.
   var FMS_SCREENS = [
     { id: "deep_squat", n: 1, name: "Sentadilla profunda", sub: "Con brazos estirados sobre la cabeza",
       bilateral: false, clearing: null },
@@ -1538,6 +1626,7 @@
     return r <= 1.0 ? 3 : (r <= 1.5 ? 2 : 1);
   }
 
+  // Puntos anotados de un patrón, por lado si es bilateral; null si falta alguno.
   function fmsRawSides(entry, def) {
     var v = entry.scores ? entry.scores[def.id] : null;
     if (v === null || v === undefined) return null;
@@ -1557,9 +1646,11 @@
     return def.bilateral ? Math.min(raw.l, raw.r) : raw;
   }
 
+  // Dice si la evaluación tiene los siete patrones puntuados.
   function fmsComplete(entry) {
     return FMS_SCREENS.every(function (d) { return fmsScreenScore(entry, d) !== null; });
   }
+  // Total del FMS sobre 21; null si está incompleta.
   function fmsTotal(entry) {
     if (!fmsComplete(entry)) return null;
     return FMS_SCREENS.reduce(function (a, d) { return a + fmsScreenScore(entry, d); }, 0);
@@ -1572,6 +1663,7 @@
     });
     return out;
   }
+  // Patrones en los que un lado puntuó distinto que el otro.
   function fmsAsymmetries(entry) {
     var out = [];
     FMS_SCREENS.forEach(function (d) {
@@ -1581,6 +1673,7 @@
     });
     return out;
   }
+  // Evaluaciones FMS de la más antigua a la más reciente.
   function fmsEntries() {
     return state.fms.entries.slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
   }
@@ -1606,6 +1699,7 @@
          "30": [[2300,"Excelente"],[1900,"Bueno"],[1600,"Medio"],[1300,"Regular"],[0,"Bajo"]],
          "40": [[2200,"Excelente"],[1800,"Bueno"],[1500,"Medio"],[1200,"Regular"],[0,"Bajo"]] }
   };
+  // Grupo de edad de la tabla del test de Cooper.
   function cooperBand(age) { return age < 30 ? "20" : (age < 40 ? "30" : "40"); }
   // Las tablas publicadas se solapan en los bordes ("Bueno 2.2-2.6, Excelente >2.6").
   // Convención: el valor de frontera cae en la categoría MÁS BAJA de las dos, así que
@@ -1618,6 +1712,7 @@
     return null;
   }
 
+  // Lee un tiempo escrito como "mm:ss" o en segundos sueltos y lo devuelve en segundos.
   function parseMMSS(str) {
     if (str === null || str === undefined || String(str).trim() === "") return null;
     var m = String(str).trim().match(/^(\d+):([0-5]?\d)$/);
@@ -1625,6 +1720,7 @@
     var plain = parseFloat(str);
     return isNaN(plain) ? null : plain;   // segundos sueltos también valen
   }
+  // Escribe segundos como "mm:ss".
   function fmtMMSS(sec) {
     if (sec === null || sec === undefined || isNaN(sec)) return "—";
     var mm = Math.floor(sec / 60), ss = Math.round(sec - mm * 60);
@@ -1632,6 +1728,7 @@
     return mm + ":" + String(ss).padStart(2, "0");
   }
 
+  // Pruebas físicas: qué se captura, cómo se calcula el resultado, su protocolo y su fuente.
   var FITNESS_TESTS = [
     {
       id: "m1000",
@@ -1827,16 +1924,20 @@
     { pctLo: 75, pctHi: 85, rirLo: 2, rirHi: 3, absolute: false },
     { pctLo: null, pctHi: null, repsLo: 12, repsHi: 20, rirLo: 2, rirHi: 3, absolute: true }
   ];
+  // Cargas del ciclo de 3 semanas para ganar músculo: % de 1RM (pct) y repeticiones en reserva
+  // (rir).
   var PHASES_HIPERTROFIA = [
     { pctLo: 75, pctHi: 85, rirLo: 1, rirHi: 2, absolute: false },
     { pctLo: 67, pctHi: 80, rirLo: 0, rirHi: 2, absolute: false },
     { pctLo: null, pctHi: null, repsLo: 12, repsHi: 20, rirLo: 0, rirHi: 1, absolute: true }
   ];
+  // Cargas del ciclo de 3 semanas para metas generales, más lejos del fallo.
   var PHASES_GENERAL = [
     { pctLo: 75, pctHi: 85, rirLo: 2, rirHi: 3, absolute: false },
     { pctLo: 67, pctHi: 80, rirLo: 2, rirHi: 3, absolute: false },
     { pctLo: null, pctHi: null, repsLo: 12, repsHi: 20, rirLo: 1, rirHi: 3, absolute: true }
   ];
+  // Las metas que se pueden elegir, con su familia, sus cargas, sus series y sus descansos.
   var TRAINING_GOALS = {
     fuerza_funcional: {
       name: "Fuerza funcional",
@@ -1911,9 +2012,14 @@
 
   // Las metas van en orden de prioridad: la primera pesa más en el reparto.
   function goalKeys() { return state.training.goals; }
+  // Dice si la persona eligió esa meta.
   function hasGoal(k) { return state.training.goals.indexOf(k) >= 0; }
+  // Dice si alguna de sus metas es de esa familia (fuerza, cardio, escalada, operativa o
+  // general).
   function hasFamily(f) { return state.training.goals.some(function (k) { return TRAINING_GOALS[k].family === f; }); }
+  // Su meta principal: la primera de la lista.
   function currentGoal() { return TRAINING_GOALS[state.training.goals[0]] || null; }
+  // Sus metas escritas en una frase: "Ganar músculo, escalar y correr".
   function goalsText() {
     var n = goalKeys().map(function (k, i) { return i ? TRAINING_GOALS[k].name.toLowerCase() : TRAINING_GOALS[k].name; });
     return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " y " + n[n.length - 1];
@@ -1934,6 +2040,7 @@
     var weeks = Math.floor(Math.round((d - anchor) / 86400000) / 7);
     return ((weeks % 3) + 3) % 3;
   }
+  // Dice si declaró que empieza a entrenar.
   function isBeginner() { return state.training.setup.level === "principiante"; }
 
   // Fase vigente: la del ciclo si está marcado, la base de la meta si no.
@@ -1945,6 +2052,7 @@
     if (isBeginner() && !phase.absolute) phase = BEGINNER_PHASE;
     return { goal: goal, weekIndex: wi, phase: phase };
   }
+  // Texto del rango de trabajo de una fase: repeticiones o porcentaje de 1RM.
   function phaseRangeText(phase) {
     return phase.absolute
       ? phase.repsLo + "–" + phase.repsHi + " repeticiones"
@@ -1959,11 +2067,15 @@
   // Peso muerto y sentadillas usan la general: hasta dic-2026 tomaban la de la
   // prensa por analogía, y salían 11–18 reps donde con barra tocan 7–14.
   var REPS_GENERAL = { 70: 15, 80: 8.5, 90: 5 };
+  // Repeticiones posibles a cada % de 1RM según el ejercicio, y si el dato es medido o por
+  // analogía.
   var REPS_BY_LIFT = {
     banco_pecho:        { data: { 70: 14.1, 80: 8.8 },  src: "medido", nota: "medido en banco de pecho" },
     empuje_hombro:      { data: { 70: 14.1, 80: 8.8 },  src: "analogia", nota: "por analogía con el banco (empuje de tren superior)" },
     prensa_de_pierna:   { data: { 70: 19.0, 80: 13.1 }, src: "medido", nota: "medido en prensa de pierna" }
   };
+  // Repeticiones para un % de 1RM que no está en la tabla: interpola entre los dos más
+  // cercanos.
   function interpReps(table, pct) {
     var keys = Object.keys(table).map(Number).sort(function (a, b) { return a - b; });
     if (pct <= keys[0]) return table[keys[0]];
@@ -2102,6 +2214,7 @@
     return ex.kind !== "tiempo" && state.training.setup.equip === "c" && ex.eq.indexOf("c") >= 0 && ex.id !== "dominadas"
       ? "corporal" : ex.kind;
   }
+  // Zona del cuerpo de cada patrón, para contar las series semanales.
   var PATTERN_GROUP = {
     rodilla: "pierna", bisagra: "pierna", zancada: "pierna",
     empuje_h: "empuje", empuje_v: "empuje", jalon_v: "jalón", jalon_h: "jalón"
@@ -2123,19 +2236,24 @@
     KA: { title: "Fuerza para escalar A", pats: ["jalon_v", "empuje_h", "rodilla", "jalon_h"], extra: [] },
     KB: { title: "Fuerza para escalar B", pats: ["jalon_h", "bisagra", "empuje_v", "zancada"], extra: [], alt: true }
   };
+  // Actividades del plan que son cardio.
   var CARDIO_ACTS = ["cardio", "ciclismo"];
+  // Actividades del plan que son escalada.
   var CLIMB_ACTS = ["escalada", "moonboard", "deportiva"];
+  // Niveles de experiencia que se pueden elegir.
   var LEVELS = [
     { id: "principiante", label: "Empiezo", hint: "menos de 6 meses seguidos" },
     { id: "intermedio", label: "Intermedio", hint: "de 6 meses a 2 años" },
     { id: "avanzado", label: "Avanzado", hint: "más de 2 años" }
   ];
+  // Equipo disponible: g = gimnasio, m = mancuernas, c = solo el cuerpo.
   var EQUIPMENT = [
     { id: "g", label: "Gimnasio" }, { id: "m", label: "Mancuernas en casa" }, { id: "c", label: "Solo mi cuerpo" }
   ];
   // Minutos por sesión -> los que se van en calentar y enfriar.
   var SESSION_RESERVE = { 30: 8, 45: 12, 60: 17, 90: 25 };
 
+  // De una lista de actividades, las que la persona sí hace.
   function pickActs(list) {
     return state.training.setup.acts.filter(function (a) { return list.indexOf(a) >= 0; });
   }
@@ -2145,6 +2263,7 @@
   // calendario de 3 semanas. La posición se cuenta desde un lunes fijo, así que no
   // se mueve aunque cambies la fecha de turno que diste como referencia.
   var ROL_EPOCH = "2024-01-01"; // lunes
+  // Posición de una fecha (0 a 20) en el bloque de 21 días en que se repite el rol 24×48.
   function rolOffset(iso) {
     var d = Math.round((parseISODate(iso) - parseISODate(ROL_EPOCH)) / 86400000);
     return ((d % 21) + 21) % 21;
@@ -2153,6 +2272,8 @@
   function rolTrainingDays() {
     return state.training.setup.rolDays.filter(function (o) { return !rolShift(addDaysISO(ROL_EPOCH, o)); });
   }
+  // Cuántos días de entrenamiento eligió: por bloque de 3 semanas si es operativo, por semana
+  // si no.
   function chosenDays() {
     return isFirefighter() ? rolTrainingDays().length : state.training.setup.days.length;
   }
@@ -2162,12 +2283,15 @@
     if (!isFirefighter()) return state.training.setup.days.filter(function (d) { return fijos.indexOf(d) < 0; }).length;
     return rolTrainingDays().filter(function (o) { return fijos.indexOf((o + 1) % 7) < 0; }).length;
   }
+  // Sesiones por semana, en promedio.
   function sessionsPerWeek() {
     return isFirefighter() ? planDays() / 3 : planDays();
   }
+  // Cuántas sesiones distintas tiene la secuencia antes de repetirse (de 1 a 6).
   function sequenceLength() {
     return Math.max(1, Math.min(6, Math.round(sessionsPerWeek())));
   }
+  // Respuestas que faltan para poder armar el plan, escritas para mostrarse.
   function planMissing() {
     var t = state.training, s = t.setup, goal = currentGoal(), out = [];
     if (!goal) out.push("al menos una meta");
@@ -2186,6 +2310,7 @@
     }
     return out;
   }
+  // Dice si hay un plan automático en marcha.
   function planActive() {
     return state.training.mode === "auto" && !!state.training.planStart && !planMissing().length;
   }
@@ -2202,6 +2327,7 @@
     general: { S: 0.5, C: 0.5 },
     operativa: { B: 0.5, S: 0.3, C: 0.2 }
   };
+  // Agrupa una actividad en cardio (C), escalada (K), bomberil (B) o fuerza.
   function actClass(act) {
     return CARDIO_ACTS.indexOf(act) >= 0 ? "C" : CLIMB_ACTS.indexOf(act) >= 0 ? "K" : act === "bomberil" ? "B" : act === "fuerza" ? "S" : "";
   }
@@ -2278,12 +2404,15 @@
     });
   }
 
+  // La secuencia de sesiones que se repite: combina metas si hay varias o si hay actividades
+  // fijas.
   function planSequence() {
     var goal = currentGoal();
     var n = sequenceLength();
     if (goalKeys().length > 1 || goal.family === "operativa" || state.training.setup.fixed.length) return mergedSequence(n);
     return singleGoalSequence(goal, n).map(function (s) { s.goal = goalKeys()[0]; return s; });
   }
+  // Secuencia de n sesiones para una sola meta, según las actividades que la persona hace.
   function singleGoalSequence(goal, n) {
     var hasCardio = pickActs(CARDIO_ACTS).length > 0;
     var hasClimb = pickActs(CLIMB_ACTS).length > 0;
@@ -2319,14 +2448,17 @@
     });
   }
 
+  // Suma n días a una fecha (n negativo resta).
   function addDaysISO(iso, n) {
     var d = parseISODate(iso);
     d.setDate(d.getDate() + n);
     return dateToISO(d);
   }
+  // El lunes de la semana de una fecha.
   function mondayOf(iso) {
     return addDaysISO(iso, -((parseISODate(iso).getDay() + 6) % 7));
   }
+  // Dice si ese día está elegido para entrenar y no lo ocupa una actividad fija ni el rol.
   function trainsOn(iso) {
     if (fixedFor(iso).length) return false;
     if (isFirefighter()) return state.training.setup.rolDays.indexOf(rolOffset(iso)) >= 0 && !rolShift(iso);
@@ -2349,6 +2481,7 @@
     var mal = salida ? DEMAND[o.kind] > DEMAND[s.kind] : DEMAND[s.kind] > DEMAND[o.kind];
     return mal ? o : s;
   }
+  // Sesión que toca por orden en una fecha, antes de acomodar las pesadas según la guardia.
   function rawSlotForDate(iso) {
     if (!planActive() || iso < state.training.planStart || !trainsOn(iso) || onShift(iso)) return null;
     var start = state.training.planStart;
@@ -2363,6 +2496,7 @@
     var seq = planSequence();
     return seq[(full * perBlock + before) % seq.length];
   }
+  // La siguiente fecha con sesión, dentro de los próximos 21 días.
   function nextSessionDate(afterISO) {
     for (var i = 1; i <= 21; i++) {
       var d = addDaysISO(afterISO, i);
@@ -2371,6 +2505,7 @@
     return null;
   }
 
+  // Dice si ya hay series registradas de un ejercicio.
   function liftHasHistory(id) {
     return !!(state.lifts[id] && state.lifts[id].history.length);
   }
@@ -2384,16 +2519,21 @@
       if (liftHasHistory(e.id)) return true;
       return beg ? !e.min : !e.max;
     });
+    // Orden de preferencia: primero lo que ya registra y, si empieza, lo apto para
+    // principiantes.
     function score(e) { return (liftHasHistory(e.id) ? 2 : 0) + (beg && e.beg ? 1 : 0); }
     return list.map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) {
       return score(b.e) - score(a.e) || a.i - b.i;
     }).map(function (x) { return x.e; });
   }
+  // Ejercicios de un patrón que aún no están en la sesión; si no hay, los del patrón vecino.
   function freeVariants(pat, used) {
+    // Variantes de un patrón que no se han usado todavía.
     function libre(p) { return exerciseVariants(p).filter(function (e) { return !used[e.id]; }); }
     var v = libre(pat);
     return v.length || !PATTERN_FALLBACK[pat] ? v : libre(PATTERN_FALLBACK[pat]);
   }
+  // Elige el ejercicio de un patrón, respetando el cambio que haya hecho la persona.
   function pickExercise(kind, pat, used, goalKey) {
     var v = freeVariants(pat, used);
     if (!v.length) return null;
@@ -2405,6 +2545,7 @@
     return v[alt ? Math.min(1, v.length - 1) : 0];
   }
 
+  // Descanso entre series, en segundos: [mínimo, máximo].
   function restFor(kind, goal) {
     return kind === "aislado" || kind === "tiempo" ? [60, 90] : goal.rest;
   }
@@ -2415,6 +2556,7 @@
     return 1 + sets * ((ex.uni ? 75 : 45) + (r[0] + r[1]) / 2) / 60;
   }
 
+  // Arma una sesión de fuerza que quepa en el tiempo disponible: ejercicios, series y cierre.
   function buildStrength(kind, goalKey, light) {
     var def = STRENGTH_SESSIONS[kind], goal = TRAINING_GOALS[goalKey], s = state.training.setup;
     var lvl = Math.max(0, LEVELS.map(function (l) { return l.id; }).indexOf(s.level));
@@ -2431,6 +2573,7 @@
       used[ex.id] = true;
       cand.push({ ex: ex, slot: kind + ":" + p, pat: p });
     });
+    // Minutos que ocupan los ejercicios elegidos con n series cada uno.
     function total(list, n) {
       return list.reduce(function (a, c) { return a + exerciseCost(c.ex, n, goal); }, 0);
     }
@@ -2448,6 +2591,8 @@
     return { exercises: out, minutes: Math.round((reserve + finisher + spent) / 5) * 5, finisher: finisher, reserve: reserve };
   }
 
+  // Explica una intensidad en latidos por minuto y en palabras ("puedes hablar, pero no
+  // cantar").
   function bandText(name) {
     var b = HR_BANDS.filter(function (x) { return x.name === name; })[0];
     var r = hrMethod() === "reserva" ? b.res : b.max;
@@ -2455,6 +2600,7 @@
     var habla = name === "Moderada" ? "puedes hablar, pero no cantar" : "solo te salen unas palabras seguidas";
     return "intensidad " + name.toLowerCase() + (lo !== null ? " (" + lo + "–" + hi + " lpm)" : "") + ": " + habla;
   }
+  // Arma una sesión de cardio: intervalos, umbral, suave o larga.
   function buildCardio(kind, act) {
     var m = state.training.setup.minutes, beg = isBeginner();
     var steps = [], hard = 0, minutes = m;
@@ -2483,6 +2629,7 @@
     var rec = asc.filter(function (a) { return a.date >= desde; });
     return (rec.length ? rec : asc).reduce(function (m, a) { return m === null || a.grade > m ? a.grade : m; }, null);
   }
+  // Rango de grados sugerido, contado desde el mejor grado de la persona.
   function gradeSpan(act, from, to, fallback) {
     var french = act === "deportiva";
     var best = bestGrade(french ? "deportiva" : "boulder");
@@ -2492,6 +2639,7 @@
     var a = gradePlainLabel(french, lo), b = gradePlainLabel(french, hi);
     return "en <strong>" + (a === b ? a : a + "–" + b) + "</strong>";
   }
+  // Arma una sesión de escalada según lo que toque trabajar.
   function buildClimb(kind, act) {
     var m = state.training.setup.minutes, work = m - SESSION_RESERVE[m];
     var via = act === "deportiva", steps = ["Calienta con lo más fácil que haya, subiendo de dificultad poco a poco."];
@@ -2538,6 +2686,7 @@
     };
   }
 
+  // Título y motivo de cada tipo de sesión que no es de fuerza.
   var SLOT_INFO = {
     CIRC: { title: "", why: "Trabajo parecido al del servicio: jalar, golpear, cargar y subir." },
     EASY: { title: "suave", why: "Base aeróbica: la mayor parte del cardio va aquí." },
@@ -2547,7 +2696,9 @@
     VOL: { title: "de volumen", why: "Resistencia específica y muchos metros de práctica." },
     TEC: { title: "de técnica", why: "Moverte mejor sin sumar fatiga a los dedos." }
   };
+  // Pone en minúscula la primera letra.
   function lowFirst(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+  // Nombre de la sesión tal como se muestra.
   function sessionTitle(slot) {
     if (STRENGTH_SESSIONS[slot.kind]) return STRENGTH_SESSIONS[slot.kind].title;
     if (slot.kind === "CIRC") return "Circuito bomberil";
@@ -2557,6 +2708,7 @@
   // light: versión controlada (víspera de turno o mala noche). Lo intenso se cambia por
   // su equivalente suave en vez de solo recortarse.
   var LIGHT_KIND = { QUAL: "EASY", LONG: "EASY", LIMIT: "TEC" };
+  // Convierte un lugar del plan en una sesión completa, con pasos o ejercicios y su motivo.
   function buildSession(slot, light) {
     if (light && LIGHT_KIND[slot.kind]) slot = { kind: LIGHT_KIND[slot.kind], act: slot.act, goal: slot.goal };
     var out = { kind: slot.kind, act: slot.act, goal: slot.goal, title: sessionTitle(slot) };
@@ -2607,18 +2759,19 @@
       hi: Math.max(0, best * presc.pctHi / 100 - bw)
     };
   }
+  // La última sesión registrada de un ejercicio.
   function lastEntryFor(liftId) {
     if (!liftHasHistory(liftId)) return null;
     return state.lifts[liftId].history.reduce(function (a, b) { return b.date >= a.date ? b : a; });
   }
 
-  // Both localStorage reads and backup imports go through here, so an old or partial
-  // file gets the same migrations and the same shape guarantees.
+  // Por aquí pasan los datos del teléfono y los respaldos importados: así un archivo viejo
+  // o incompleto recibe las mismas migraciones y sale con la misma forma.
   function normalizeState(parsed) {
     var base = defaultState();
     if (!parsed || typeof parsed !== "object") return base;
 
-    // Restore the custom definitions first — the data buckets below are keyed off them.
+    // Primero lo que agregó la persona: los registros de abajo se ordenan con esos ids.
     if (Array.isArray(parsed.customLifts)) {
       base.customLifts = parsed.customLifts.filter(function (l) { return l && l.id && l.name; });
     }
@@ -2633,8 +2786,8 @@
     BUILTIN_LIFTS.concat(base.customLifts).forEach(function (l) {
       var saved = parsed.lifts && parsed.lifts[l.id];
       if (saved && Array.isArray(saved.history)) {
-        // Entries used to be a single representative set; give every one a `sets`
-        // array so the rest of the app only has to deal with one shape.
+        // Antes cada entrada era una sola serie representativa. Se le pone lista `sets` a todas
+        // para que el resto de la app maneje una sola forma.
         saved.history.forEach(function (h) {
           if (!Array.isArray(h.sets)) {
             h.sets = [{ reps: h.reps || 0, weightKg: h.weightKg || 0 }];
@@ -2649,7 +2802,7 @@
       if (pc.boulder && Array.isArray(pc.boulder.ascents)) base.climbs.boulder = { ascents: pc.boulder.ascents };
       if (pc.moonboard && Array.isArray(pc.moonboard.logs)) base.climbs.moonboard = { logs: pc.moonboard.logs };
       if (pc.deportiva && Array.isArray(pc.deportiva.ascents)) base.climbs.deportiva = { ascents: pc.deportiva.ascents };
-      // Migrate the old Bloque + Roca split (both V-scale boulders) into the merged Boulder category
+      // Junta las antiguas Bloque y Roca (las dos en grado V) en una sola: Boulder.
       if (!(pc.boulder && Array.isArray(pc.boulder.ascents)) && (pc.bloque || pc.roca)) {
         var merged = [];
         if (pc.bloque && Array.isArray(pc.bloque.ascents)) merged = merged.concat(pc.bloque.ascents);
@@ -2704,8 +2857,8 @@
         });
       }
       if (parsed.workCycle.weekPlan) {
-        // Each day used to hold a single activity string; it is a list now.
-        // Keep only activities we still know how to render.
+        // Antes cada día guardaba una sola actividad; ahora es una lista.
+        // Solo se conservan las actividades que la app conoce.
         Object.keys(base.workCycle.weekPlan).forEach(function (dow) {
           var v = parsed.workCycle.weekPlan[dow];
           var list = Array.isArray(v) ? v : (v ? [v] : []);
@@ -2736,7 +2889,7 @@
     }
 
     if (parsed.unitPrefs && typeof parsed.unitPrefs === "object") {
-      // Drop preferences left behind by exercises that no longer exist.
+      // Quita preferencias de ejercicios que ya no existen.
       var liveIds = BUILTIN_LIFTS.concat(base.customLifts).map(function (l) { return l.id; });
       Object.keys(parsed.unitPrefs).forEach(function (k) {
         if (liveIds.indexOf(k) >= 0) base.unitPrefs[k] = parsed.unitPrefs[k];
@@ -2807,6 +2960,7 @@
   // Si los datos guardados no se pueden leer, NUNCA se empieza de cero encima de
   // ellos: se aparta una copia y se avisa, para poder recuperarlos.
   var loadFailed = false;
+  // Lee los datos del teléfono y los pone al día con normalizeState.
   function loadState() {
     var raw = null;
     try {
@@ -2820,6 +2974,8 @@
     }
   }
 
+  // Todo lo que la persona ha registrado y configurado. Es lo único que se guarda.
+  // Lo que sigue es estado de pantalla: qué está abierto. No se guarda.
   var state = loadState();
   var openLift = null;
   var openCardio = null;
@@ -2827,33 +2983,36 @@
   var strengthChartMode = "pct";
   var cardioSessionType = {};
   var cardioWorkUnit = {};
-  // Half-typed strength sessions, kept per exercise so a re-render does not wipe them.
+  // Sesiones de fuerza a medio escribir, por ejercicio: repintar no debe borrarlas.
   var liftDraft = {};
   var cardioChartMode = "speed";
 
+  // Escribe el estado en el teléfono y programa el envío a la cuenta, si la hay.
   function writeState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       scheduleSync();
       return true;
     } catch (e) {
-      // Quota exceeded, or storage blocked in private mode: say so rather than
-      // letting the user keep logging into something that is not being kept.
+      // Sin espacio, o almacenamiento bloqueado en modo privado: se avisa, en vez de dejar
+      // que la persona siga anotando en algo que no se guarda.
       toast("No se pudo guardar en este dispositivo. Exporta un respaldo para no perder tus datos.");
       return false;
     }
   }
 
-  // Typing fires on every keystroke; coalescing the write keeps one serialisation
-  // per burst instead of one per character. A timer (not requestAnimationFrame)
-  // because rAF is paused on a hidden tab, which would defer the write forever.
+  // Escribir dispara un cambio por tecla; se junta todo en una sola escritura. Se usa un
+  // temporizador y no requestAnimationFrame porque este se detiene con la app oculta y el
+  // guardado quedaría pendiente para siempre.
   var saveTimer = null;
+  // Guarda ya lo que esté pendiente, sin esperar.
   function flushSave() {
     if (saveTimer === null) return;
     clearTimeout(saveTimer);
     saveTimer = null;
     writeState();
   }
+  // Pide guardar. Junta los cambios de 150 ms en una sola escritura.
   function save() {
     if (saveTimer !== null) return;
     saveTimer = setTimeout(function () {
@@ -2861,15 +3020,15 @@
       writeState();
     }, 150);
   }
-  // Leaving the app mid-burst must not lose the last edit.
+  // Salir de la app a media escritura no debe perder el último cambio.
   window.addEventListener("pagehide", flushSave);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") flushSave();
   });
 
-  // Wires every "×" in a list to remove one entry from `arr` and re-render.
-  // Deleting is destructive and the targets are small, so the first tap arms the
-  // button and only a second tap within 3s commits — cheaper than a modal per row.
+  // Hace que cada "×" de una lista quite su entrada de `arr` y vuelva a pintar. Borrar no
+  // tiene vuelta y los botones son chicos: el primer toque avisa y solo un segundo toque
+  // antes de 3 s borra. Estorba menos que una ventana de confirmación por renglón.
   function wireRowDeletes(container, arr, rerender) {
     container.querySelectorAll(".row-del").forEach(function (btn) {
       var armed = false, timer = null;
@@ -2897,8 +3056,8 @@
     });
   }
 
-  // Card headers toggle their detail panel. Using a real <button> gets keyboard
-  // and screen-reader support for free instead of a div that only responds to taps.
+  // La cabecera de una tarjeta abre y cierra su detalle. Al ser un <button> de verdad
+  // funciona con teclado y con lector de pantalla.
   function makeToggleHeader(innerHtml, expanded, onToggle) {
     var head = document.createElement("button");
     head.type = "button";
@@ -2909,6 +3068,7 @@
     return head;
   }
 
+  // Aviso breve al pie de la pantalla, con un botón opcional como "Deshacer".
   function toast(msg, action, fn) {
     var t = document.getElementById("toast");
     t.textContent = msg;
@@ -2925,12 +3085,12 @@
     toast._h = setTimeout(function () { t.classList.remove("show"); }, fn ? 6000 : 2600);
   }
 
-  // ---- 1RM math (Epley, matches the original spreadsheet formula) ----
-  // 1RM_kg = peso_kg * (1 + 0.0333 * reps)
-  // --- 1RM estimation -------------------------------------------------------
-  // There is no validated basis for averaging formulas. The practice with support
-  // is: pick ONE per exercise and always use the same, so the number is comparable
-  // over time. Sources: Mayhew et al. J Strength Cond Res 22(5), 2008; LeSuer 1997.
+  // ---- Cálculo del 1RM (Epley, igual que la hoja de cálculo original) ----
+  // 1RM_kg = peso_kg * (1 + 0.0333 * repeticiones)
+  // --- Estimación del 1RM ----------------------------------------------------
+  // Promediar fórmulas no tiene respaldo. Lo que sí lo tiene es elegir UNA por ejercicio y
+  // usar siempre la misma, para que el número sea comparable en el tiempo.
+  // Fuentes: Mayhew et al. J Strength Cond Res 22(5), 2008; LeSuer 1997.
   var RM_FORMULAS = {
     epley:   { name: "Epley",    fn: function (w, r) { return r <= 1 ? w : w * (1 + r / 30); } },
     brzycki: { name: "Brzycki",  fn: function (w, r) { return r >= 37 ? null : w * 36 / (37 - r); } },
@@ -2938,8 +3098,8 @@
     oconner: { name: "O'Conner", fn: function (w, r) { return r <= 1 ? w : w * (1 + 0.025 * r); } },
     wathen:  { name: "Wathen",   fn: function (w, r) { return 100 * w / (48.8 + 53.8 * Math.exp(-0.075 * r)); } }
   };
-  // Exercise -> formula, per the literature's per-lift accuracy findings.
-  // Deadlift is flagged: no formula validates well for it, so we say so.
+  // Fórmula de cada ejercicio, según cuál acierta más en los estudios. El peso muerto va
+  // marcado aparte: ninguna fórmula es confiable para él, y la app lo dice.
   var LIFT_RM_FORMULA = {
     banco_pecho: "oconner",
     sentadilla_zercher: "wathen",
@@ -2947,10 +3107,12 @@
     empuje_hombro: "oconner",
     dominadas: "lombardi"
   };
+  // Ejercicios en los que ninguna fórmula de 1RM es confiable: se avisa en pantalla.
   var RM_UNRELIABLE = { peso_muerto: true };
+  // Fórmula de 1RM que usa cada ejercicio.
   function formulaForLift(liftId) { return LIFT_RM_FORMULA[liftId] || "oconner"; }
 
-  // Estimated 1RM for one set. Only meaningful for a set taken near failure.
+  // 1RM estimado con una serie. Solo tiene sentido si la serie llegó cerca del fallo.
   function estimate1RM(liftId, weightKg, reps) {
     if (!weightKg || !reps || reps < 1) return null;
     var f = RM_FORMULAS[formulaForLift(liftId)];
@@ -2967,45 +3129,53 @@
     if (!vals.length) return null;
     return { min: Math.min.apply(null, vals), max: Math.max.apply(null, vals) };
   }
-  // Volume load (tonnage) = sum of reps x load. Never compare a strength block
-  // against an endurance block with this: the endurance block always "wins".
+  // Volumen = suma de repeticiones × peso. No sirve para comparar un bloque de fuerza con
+  // uno de resistencia: el de resistencia siempre "gana".
   function sessionVolume(sets) {
     return (sets || []).reduce(function (acc, s) {
       return acc + (s.reps || 0) * (s.weightKg || 0);
     }, 0);
   }
+  // Total de repeticiones de una lista de series.
   function sessionReps(sets) {
     return (sets || []).reduce(function (acc, s) { return acc + (s.reps || 0); }, 0);
   }
-  // Relative strength = 1RM / bodyweight. For a firefighter who also climbs this
-  // is the metric that matters: gaining mass without gaining strength is a net loss.
+  // Fuerza relativa = 1RM / peso corporal. Es la que importa a un bombero que también
+  // escala: subir de peso sin ganar fuerza es una pérdida.
   function relativeStrength(rmKg, bodyKg) {
     return rmKg && bodyKg ? rmKg / bodyKg : null;
   }
 
+  // 1RM estimado con la fórmula de Epley.
   function epley1RM(weightKg, reps) {
 
     if (reps <= 1) return weightKg;
     return weightKg * (1 + 0.0333 * reps);
   }
+  // Peso para llegar a esas repeticiones, despejado de la misma fórmula.
   function weightForTargetReps(rm1Kg, targetReps) {
     return rm1Kg / (1 + 0.0333 * targetReps);
   }
+  // Kilos a libras.
   function kgToLb(kg) { return kg / KG_PER_LB; }
+  // Libras a kilos.
   function lbToKg(lb) { return lb * KG_PER_LB; }
+  // Escribe la cantidad con su palabra en singular o plural: "1 sesión", "2 sesiones".
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
-  // Exercise and activity names are typed by the user and then interpolated into
-  // innerHTML; without escaping, a name containing "<" silently breaks the card.
+  // La persona escribe los nombres y luego se insertan en innerHTML: sin escaparlos, un
+  // nombre con "<" rompe la tarjeta.
   function escapeHtml(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   }
+  // Igual que escapeHtml, pero apto para ir dentro de un atributo.
   function escapeAttr(s) {
     return escapeHtml(s).replace(/"/g, "&quot;");
   }
-  // ---- Health metrics ----
+  // ---- Medidas de salud ----
+  // Edad en años; null si falta la fecha de nacimiento o no es creíble.
   function getAgeYears() {
     if (!state.profile.birthDate) return null;
     var b = parseISODate(state.profile.birthDate);
@@ -3015,6 +3185,7 @@
     if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age--;
     return age >= 0 && age < 130 ? age : null;
   }
+  // Índice de masa corporal con el último peso; null si falta el peso o la altura.
   function getBmi() {
     var kg = getLatestBodyWeightKg();
     var cm = state.profile.heightCm;
@@ -3029,13 +3200,14 @@
     if (bmi < 30) return { label: "Sobrepeso", cls: "m-warn" };
     return { label: "Obesidad", cls: "m-bad" };
   }
+  // Peso que corresponde a un IMC de 18.5 a 24.9 con la altura de la persona.
   function healthyWeightRange() {
     var cm = state.profile.heightCm;
     if (!cm) return null;
     var m = cm / 100;
     return { min: 18.5 * m * m, max: 24.9 * m * m };
   }
-  // Mifflin-St Jeor — the current standard for resting metabolic rate.
+  // Gasto en reposo con Mifflin-St Jeor, el estándar actual.
   function getBmr() {
     var kg = getLatestBodyWeightKg();
     var cm = state.profile.heightCm;
@@ -3045,6 +3217,7 @@
     var base = 10 * kg + 6.25 * cm - 5 * age;
     return sex === "h" ? base + 5 : base - 161;
   }
+  // Factores para pasar del gasto en reposo al gasto diario, según la actividad.
   var ACTIVITY_FACTORS = [
     { id: "1.2", label: "Sedentario (poco o nada de ejercicio)" },
     { id: "1.375", label: "Ligero (1-3 días/semana)" },
@@ -3052,10 +3225,10 @@
     { id: "1.725", label: "Alto (6-7 días/semana)" },
     { id: "1.9", label: "Muy alto (trabajo físico + entrenamiento)" }
   ];
-  // ACSM intensity classification — the only institutional standard. The two
-  // columns are NOT interchangeable: %FCmax and %FC-reserva only line up for a
-  // typical resting/max ratio, so each band carries both and we pick per method.
-  // Source: ACSM's Guidelines for Exercise Testing and Prescription.
+  // Intensidades del ACSM. Las dos columnas NO son intercambiables: el % de la FC máxima y
+  // el de la reserva solo coinciden con una relación típica entre reposo y máximo, así que
+  // cada banda trae ambos y se elige según el método.
+  // Fuente: ACSM's Guidelines for Exercise Testing and Prescription.
   var HR_BANDS = [
     { name: "Muy ligera", work: "Calentamiento, movilidad", color: "#3f7d5c", max: [0.40, 0.57], res: [0.20, 0.30] },
     { name: "Ligera", work: "Recuperación activa", color: "#4fae82", max: [0.57, 0.64], res: [0.30, 0.40] },
@@ -3063,18 +3236,19 @@
     { name: "Vigorosa", work: "Umbral, tempo", color: "#e0602a", max: [0.77, 0.96], res: [0.60, 0.90] },
     { name: "Casi máxima", work: "VO2 máx, sprints", color: "#a83232", max: [0.96, 1.00], res: [0.90, 1.00] }
   ];
-  // Tanaka, Monahan & Seals (2001) — corrects the age bias of 220-edad.
-  // Group-level fit: individual spread is about ±20 lpm at 95%.
+  // FC máxima de Tanaka, Monahan y Seals (2001): corrige el sesgo por edad de 220 − edad.
+  // Es un ajuste de grupo: entre personas varía unos ±20 lpm (95 %).
   function getMaxHr() {
     var age = getAgeYears();
     return age === null ? null : Math.round(208 - 0.7 * age);
   }
+  // Pulso en reposo, solo si es un valor creíble (26 a 119).
   function getRestingHr() {
     var v = state.profile.restingHr;
     return v && v > 25 && v < 120 ? v : null;
   }
-  // Karvonen: FC objetivo = FCreposo + fracción × (FCmax − FCreposo).
-  // With no resting HR we fall back to plain %FCmax and say so in the UI.
+  // Karvonen: FC objetivo = FC reposo + fracción × (FC máx − FC reposo).
+  // Sin pulso en reposo se usa el % de la FC máxima, y la pantalla lo dice.
   function hrForFraction(fraction) {
     var max = getMaxHr();
     if (max === null) return null;
@@ -3082,26 +3256,34 @@
     if (rest === null) return Math.round(max * fraction);
     return Math.round(rest + fraction * (max - rest));
   }
+  // Método para las zonas de pulso: por reserva si se conoce el pulso en reposo; si no, por %
+  // del máximo.
   function hrMethod() { return getRestingHr() === null ? "max" : "reserva"; }
 
+  // El peso corporal más reciente.
   function getLatestBodyWeightKg() {
     var log = state.profile.weightLog;
     if (!log.length) return null;
     var sorted = log.slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
     return sorted[sorted.length - 1].kg;
   }
+  // Escribe un número con d decimales, o una raya si no hay dato.
   function fmt(n, d) {
     if (n === null || n === undefined || isNaN(n)) return "—";
     return n.toFixed(d === undefined ? 1 : d);
   }
 
-  // ---- Cardio math ----
+  // ---- Cálculos de cardio ----
+  // Ritmo en minutos por kilómetro.
   function paceMinKm(timeMin, distKm) { return distKm > 0 ? timeMin / distKm : null; }
+  // Velocidad en km/h.
   function speedKmh(timeMin, distKm) { return timeMin > 0 ? distKm / (timeMin / 60) : null; }
+  // Escribe unos intervalos en corto: "6×400m r90s".
   function formatIntervals(iv) {
     if (!iv) return "";
     return iv.reps + "×" + iv.workValue + (iv.workUnit === "m" ? "m" : "s") + (iv.restSec ? " r" + iv.restSec + "s" : "");
   }
+  // Escribe un ritmo como "m:ss min/km".
   function formatPace(minPerKm) {
     if (minPerKm === null || minPerKm === undefined || isNaN(minPerKm)) return "—";
     var mins = Math.floor(minPerKm);
@@ -3110,7 +3292,8 @@
     return mins + ":" + String(secs).padStart(2, "0") + " min/km";
   }
 
-  // ---- Rendering: Fuerza ----
+  // ---- Pantalla: Progreso › Fuerza ----
+  // Pantalla Progreso › Fuerza: ciclo, gráfica y una tarjeta por ejercicio.
   function renderFuerza() {
     var root = document.getElementById("view-fuerza");
     root.innerHTML = "";
@@ -3165,6 +3348,7 @@
     root.appendChild(assumption);
   }
 
+  // Tarjeta con la gráfica de avance de todos los ejercicios juntos, en porcentaje o en kilos.
   function renderStrengthChart() {
     var card = document.createElement("div");
     card.className = "card";
@@ -3183,9 +3367,9 @@
       var hist = state.lifts[l.id].history.slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
       return { def: l, hist: hist };
     });
-    // The chart plots estimated 1RM, so what counts is having a session at failure —
-    // not just having trained. An exercise logged only without "al fallo" has volume
-    // but no 1RM, and belongs in the explanation below rather than on the curve.
+    // La gráfica muestra 1RM estimado, así que cuenta tener una sesión al fallo, no solo haber
+    // entrenado. Un ejercicio registrado siempre sin "al fallo" tiene volumen pero no 1RM:
+    // va en la explicación de abajo, no en la curva.
     var withData = series.filter(function (s) { return rmHistory(s.hist).length >= 1; });
     var loggedAnything = series.some(function (s) { return s.hist.length >= 1; });
 
@@ -3193,8 +3377,8 @@
       var empty = document.createElement("p");
       empty.className = "empty-hint";
       empty.style.marginTop = "10px";
-      // Two different silences: nothing logged at all, or logged but never at failure.
-      // The second one looks like a broken chart unless we say what is missing.
+      // Hay dos vacíos distintos: nada registrado, o registrado pero nunca al fallo. El segundo
+      // parece una gráfica descompuesta si no se dice qué falta.
       empty.textContent = loggedAnything
         ? "Tus sesiones están registradas, pero ninguna marcada «al fallo». El 1RM solo se estima en series al fallo, así que todavía no hay curva que dibujar — el volumen de cada sesión sí quedó guardado."
         : "Registra al menos un set en cualquier ejercicio para ver tu progresión combinada.";
@@ -3247,7 +3431,9 @@
     maxVal += valPad;
 
     padL = Math.max(opts.formatY(maxVal - valPad).length, opts.formatY(minVal + valPad).length) * 7 + 8;
+    // Posición horizontal de una fecha.
     function xPos(ts) { return padL + ((ts - minTs) / (maxTs - minTs)) * (w - padL - padR); }
+    // Posición vertical de un valor.
     function yPos(val) { return h - padB - ((val - minVal) / (maxVal - minVal)) * (h - padT - padB); }
 
     var svgns = "http://www.w3.org/2000/svg";
@@ -3257,6 +3443,7 @@
     function ring(el) { el.setAttribute("stroke", "var(--surface)"); el.setAttribute("stroke-width", "2"); }
     svg.classList.add("strength-chart-svg");
 
+    // Escribe un texto dentro de la gráfica.
     function text(x, y, anchor, str) {
       var txt = document.createElementNS(svgns, "text");
       txt.setAttribute("x", x);
@@ -3322,17 +3509,17 @@
     return svg;
   }
 
+  // Prepara las series de 1RM y dibuja la gráfica de fuerza.
   function buildStrengthChartSvg(seriesWithData, mode) {
     var seriesList = seriesWithData.map(function (s) {
-      // Sessions with no 1RM contribute no point: plotting them as 0 would draw a
-      // cliff that never happened, and a null baseline would poison every series
-      // in the chart with NaN, not just this one.
+      // Las sesiones sin 1RM no ponen punto: en 0 dibujarían una caída que nunca pasó, y una
+      // base nula llenaría de NaN todas las series, no solo esta.
       var rmHist = rmHistory(s.hist);
       var firstRm = rmHist.length ? rmHist[0].rmKg : 0;
       return {
         color: liftColor(s.def.id),
         pts: rmHist.map(function (hEntry) {
-          // % progress is undefined from a 0kg baseline (e.g. bodyweight-only Dominadas with no lastre yet) — hold at 0% instead of dividing by zero.
+          // Desde una base de 0 kg (dominadas sin peso agregado) no hay porcentaje de avance: se deja en 0 % en vez de dividir entre cero.
           var val = mode === "pct" ? (firstRm !== 0 ? ((hEntry.rmKg / firstRm) - 1) * 100 : 0) : hEntry.rmKg;
           return { ts: new Date(hEntry.date).getTime(), val: val };
         })
@@ -3346,14 +3533,14 @@
     });
   }
 
-  // A session logged without "al fallo" stores rmKg: null on purpose — no formula can
-  // estimate a 1RM from a set that stopped short. Those sessions still count for
-  // volume, but they cannot put a point on a 1RM curve, so everything that plots or
-  // compares 1RM filters through here instead of reading rmKg raw.
+  // Una sesión sin "al fallo" guarda rmKg: null a propósito: ninguna fórmula estima el 1RM
+  // de una serie que paró antes. Cuenta para el volumen, pero no para la curva de 1RM. Todo
+  // lo que grafica o compara 1RM pasa por aquí en vez de leer rmKg directo.
   function rmHistory(hist) {
     return hist.filter(function (h) { return typeof h.rmKg === "number" && isFinite(h.rmKg); });
   }
 
+  // El mejor 1RM estimado de un historial.
   function liftBestRM(hist) {
     if (!hist.length) return null;
     var best = null;
@@ -3361,12 +3548,14 @@
     return best;
   }
 
+  // Tarjeta de un ejercicio: su mejor marca, su línea de avance y, si está abierta, su
+  // detalle.
   function renderLiftCard(liftDef) {
     var data = state.lifts[liftDef.id];
     var hist = data.history.slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
     var best = liftBestRM(hist);
-    // Relative strength uses the body weight recorded with that session when we
-    // have it, so an old PR is not rescaled by today's weight.
+    // La fuerza relativa usa el peso corporal guardado con esa sesión, si lo hay: así una
+    // marca vieja no cambia con el peso de hoy.
     var bestEntry = null;
     hist.forEach(function (h) { if (best !== null && h.rmKg === best) bestEntry = h; });
     var bodyForBest = bestEntry && bestEntry.bodyweightKg ? bestEntry.bodyweightKg : getLatestBodyWeightKg();
@@ -3389,8 +3578,8 @@
 
     var sparkWrap = document.createElement("div");
     sparkWrap.className = "sparkline-row";
-    // Same rule as the combined chart: the spark line is a 1RM line, so only
-    // sessions that actually produced a 1RM can shape it.
+    // Igual que en la gráfica combinada: la línea es de 1RM, así que solo la forman las
+    // sesiones que dieron un 1RM.
     var rmHist = rmHistory(hist);
     if (rmHist.length >= 2) {
       sparkWrap.appendChild(buildSparkline(rmHist.map(function (h) { return h.rmKg; })));
@@ -3423,6 +3612,7 @@
     return card;
   }
 
+  // Línea pequeña de avance, sin ejes.
   function buildSparkline(values) {
     var w = 240, h = 34, pad = 4;
     var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
@@ -3455,6 +3645,7 @@
     return svg;
   }
 
+  // Detalle de un ejercicio: formulario por series, sugerencia de carga e historial.
   function renderLiftDetail(liftDef, data, hist, best) {
     var wrap = document.createElement("div");
     wrap.className = "lift-detail open";
@@ -3570,13 +3761,13 @@
       drawSets();
     });
     form.querySelector("#add-set-" + cssEsc(liftDef.id)).addEventListener("click", function () {
-      // New sets inherit the previous one: most sessions repeat the same load.
+      // Una serie nueva copia la anterior: lo común es repetir la misma carga.
       var last = draft.sets[draft.sets.length - 1] || { reps: "", weight: "", rir: "" };
       draft.sets.push({ reps: last.reps, weight: last.weight, rir: last.rir });
       drawSets();
     });
 
-    // Converts the draft into kg and reports what the session would score.
+    // Pasa el borrador a kilos y calcula lo que daría la sesión.
     function draftStats() {
       var bw = isDominadas ? getLatestBodyWeightKg() : null;
       var sets = [];
@@ -3593,7 +3784,7 @@
       });
       if (!sets.length) return null;
       var volume = sets.reduce(function (a, s) { return a + s.reps * s.totalKg; }, 0);
-      // The hardest set drives the 1RM estimate.
+      // La serie más exigente define el 1RM estimado.
       var best = null;
       sets.forEach(function (s) {
         if (s.totalKg <= 0) return; // peso corporal sin lastre: no hay carga que estimar
@@ -3603,6 +3794,7 @@
       return { sets: sets, volume: volume, rm: best, bw: bw };
     }
 
+    // Pinta las filas de series del borrador.
     function drawSets() {
       var host = form.querySelector("#sets-" + cssEsc(liftDef.id));
       if (!host) return;
@@ -3660,6 +3852,7 @@
       updatePreview();
     }
 
+    // Actualiza el resumen (volumen y 1RM) mientras se escribe.
     function updatePreview() {
       var el = form.querySelector("#prev-" + cssEsc(liftDef.id));
       if (!el) return;
@@ -3693,12 +3886,12 @@
         }),
         volumeKg: st.volume,
         toFailure: draft.toFailure,
-        // Every 1RM formula assumes the set went to failure. Without that flag the
-        // estimate would be a guess dressed as a number, so we simply don't store one.
+        // Toda fórmula de 1RM supone que la serie llegó al fallo. Sin esa marca sería una
+        // adivinanza con aspecto de dato, así que no se guarda ninguno.
         rmKg: draft.toFailure ? st.rm : null
       };
       if (st.bw !== null) entry.bodyweightKg = st.bw;
-      // Keep the first set readable by the old fields for anything still reading them.
+      // La primera serie también se guarda en los campos antiguos, por si algo los lee.
       entry.weightKg = st.sets[0].weightKg;
       entry.reps = st.sets[0].reps;
       data.history.push(entry);
@@ -3714,6 +3907,7 @@
     var currentBest = hasBest ? best : 0;
     var target = data.repsTarget || 5;
 
+    // Pasa un peso total al que se escribe: en dominadas, solo lo agregado al cuerpo.
     function toDisplayWeight(totalOrLastreKg) {
       if (totalOrLastreKg === null) return null;
       if (!isDominadas || bodyweightKg === null) return totalOrLastreKg;
@@ -3732,8 +3926,8 @@
 
     calc.querySelector("#in-target-" + cssEsc(liftDef.id)).addEventListener("input", function (e) {
       var raw = parseInt(e.target.value, 10);
-      // While the field is empty mid-edit, preview against 1 rep but don't persist
-      // that as the user's target — otherwise clearing the box silently stores a 1.
+      // Con el campo vacío a media edición se calcula con 1 repetición, pero no se guarda: si no,
+      // borrar el campo dejaría un 1 sin que la persona lo notara.
       var t = isNaN(raw) || raw < 1 ? 1 : raw;
       if (!isNaN(raw) && raw >= 1) {
         data.repsTarget = t;
@@ -3795,9 +3989,11 @@
     return wrap;
   }
 
+  // Convierte un id en texto seguro para usarse en selectores.
   function cssEsc(s) { return s.replace(/[^a-zA-Z0-9_-]/g, "_"); }
 
-  // ---- Rendering: Cardio ----
+  // ---- Pantalla: Progreso › Cardio ----
+  // Pantalla Progreso › Cardio: gráfica y una tarjeta por actividad.
   function renderCardio() {
     var root = document.getElementById("view-cardio");
     root.innerHTML = "";
@@ -3850,6 +4046,7 @@
     root.appendChild(assumption);
   }
 
+  // Tarjeta con la gráfica de avance de cardio, por velocidad o por distancia.
   function renderCardioChart() {
     var card = document.createElement("div");
     card.className = "card";
@@ -3915,6 +4112,7 @@
     return card;
   }
 
+  // La mejor marca de una actividad: el ritmo más bajo o la velocidad más alta.
   function cardioBest(sessions, metric) {
     var values = sessions.map(function (s) {
       return metric === "pace" ? paceMinKm(s.timeMin, s.distanceKm) : speedKmh(s.timeMin, s.distanceKm);
@@ -3923,6 +4121,7 @@
     return metric === "pace" ? Math.min.apply(null, values) : Math.max.apply(null, values);
   }
 
+  // Tarjeta de una actividad de cardio, con su mejor marca y su total de kilómetros.
   function renderCardioCard(catDef) {
     var data = state.cardio[catDef.id];
     var sessions = data.sessions.slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
@@ -3985,6 +4184,7 @@
     return card;
   }
 
+  // Detalle de una actividad de cardio: formulario continuo o por intervalos, e historial.
   function renderCardioDetail(catDef, data, sessions) {
     var wrap = document.createElement("div");
     wrap.className = "lift-detail open";
@@ -4042,7 +4242,7 @@
         });
       });
 
-      // Derive the session totals from the interval spec so they don't have to be worked out by hand.
+      // Los totales salen de los intervalos, para no tener que calcularlos a mano.
       var syncTotals = function () {
         var reps = parseFloat(document.getElementById("cin-reps-" + catDef.id).value);
         var work = parseFloat(document.getElementById("cin-work-" + catDef.id).value);
@@ -4159,9 +4359,10 @@
     return wrap;
   }
 
-  // ---- Rendering: Guía ----
+  // ---- Pantalla: Guía ----
   var openChapter = null;
 
+  // Pantalla Guía: la estructura de una sesión y los capítulos con sus fuentes.
   function renderGuia() {
     var root = document.getElementById("view-guia");
     root.innerHTML = "";
@@ -4212,6 +4413,7 @@
     });
   }
 
+  // Un capítulo plegable de la Guía.
   function renderChapterCard(ch) {
     var isOpen = openChapter === ch.id;
     var card = document.createElement("div");
@@ -4241,6 +4443,7 @@
   }
 
 
+  // Botón que abre y cierra los ajustes del plan.
   function renderSettingsToggle() {
     var b = document.createElement("button");
     b.type = "button";
@@ -4260,29 +4463,38 @@
   // --------------------------------------------------------------------------
   // Carrera, bici y caminata van a state.cardio (alimentan las gráficas de Cardio);
   // lo demás, a state.activities. Los bloques por grado V siguen en state.climbs,
-  // enlazados a su sesión con \`act\`. El Diario junta todo.
+  // enlazados a su sesión con `act`. El Diario junta todo.
   // ==========================================================================
   // Colores de bloque. Cada muro ordena los suyos: aquí no se traducen a grado.
   var BOULDER_COLORS = [
     ["Blanco", "#f4f4ef"], ["Amarillo", "#eab308"], ["Naranja", "#f97316"], ["Verde", "#22a559"], ["Azul", "#2f6fed"],
     ["Rojo", "#e0392b"], ["Rosa", "#ec4899"], ["Morado", "#7c3aed"], ["Café", "#7a4a21"], ["Negro", "#1f1f1f"]
   ];
+  // Ejercicios que se pueden marcar en un circuito bomberil.
   var BOMBERIL_ITEMS = ["Arrastre", "Mazo a la llanta", "Burpees", "Acarreo", "Escaleras", "Manguera", "Cuerda", "Equipo completo"];
+  // Escala de esfuerzo: [hasta qué valor de 10, cómo se llama].
   var EFFORT = [[2, "Muy suave"], [4, "Suave"], [6, "Medio"], [8, "Duro"], [10, "Máximo"]];
+  // Escribe un esfuerzo en palabras.
   function effortText(v) {
     var e = EFFORT.filter(function (x) { return x[0] >= v; })[0];
     return e ? "esfuerzo " + e[1].toLowerCase() : "";
   }
+  // Id corto y único para un registro.
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  // Escribe minutos como "45 min" o "1 h 20 min".
   function minText(m) {
     m = Math.round(m);
     return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
   }
+  // Traduce una actividad del plan al tipo con que se registra.
   function planActToType(act) { return act === "cardio" ? "carrera" : act === "escalada" || act === "moonboard" ? "boulder" : act; }
 
   // ---- Diario: todo lo registrado, en una forma común -----------------------
+  // Todo lo registrado (o lo de un solo día) como lista común, de lo más reciente a lo más
+  // antiguo.
   function diaryEntries(onlyDate) {
     var out = [];
+    // Dice si la fecha entra en lo que se pidió: un solo día o todo.
     function ok(d) { return !onlyDate || d === onlyDate; }
     var porDia = {};
     getLifts().forEach(function (l) {
@@ -4329,6 +4541,7 @@
     });
     return out.sort(function (x, y) { return y.date.localeCompare(x.date) || (x.start || 0) - (y.start || 0); });
   }
+  // Datos adicionales de una sesión: pulso, kcal, esfuerzo y nota.
   function extraParts(s) {
     var p = [];
     if (s.hr) p.push(Math.round(s.hr) + " lpm");
@@ -4337,16 +4550,19 @@
     if (s.note) p.push("«" + s.note + "»");
     return p;
   }
+  // Escribe los grados escalados: "3× V4, 2× V3".
   function gradesText(cat, g) {
     return Object.keys(g).map(Number).sort(function (a, b) { return b - a; }).map(function (k) {
       return g[k] + "× " + gradePlainLabel(cat === "deportiva", k);
     }).join(", ");
   }
+  // Un renglón del diario.
   function entryHtml(e, i) {
     return '<button type="button" class="log-row" data-i="' + i + '">' + LOG_TYPES[e.type].icon +
       '<span class="log-txt"><b>' + escapeHtml(e.title) + "</b><span>" + escapeHtml(e.parts.join(" · ")) + "</span></span>" +
       '<span class="log-go">' + ico("der") + "</span></button>";
   }
+  // Al tocar un renglón, lo abre para editarlo.
   function wireEntries(host, entries) {
     host.querySelectorAll(".log-row").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -4358,7 +4574,9 @@
     });
   }
 
+  // Cuántas entradas muestra el diario de una vez.
   var DIARY_PAGE = 40, diaryShown = DIARY_PAGE;
+  // Pantalla Progreso › Diario: resumen de la semana y todo lo registrado, por día.
   function renderDiario() {
     var root = document.getElementById("view-diario");
     root.innerHTML = "";
@@ -4399,6 +4617,7 @@
       if (more) more.addEventListener("click", function () { diaryShown += DIARY_PAGE; renderDiario(); });
     }
   }
+  // Título de un día: "Hoy, sábado 26 de diciembre".
   function dayTitle(iso) {
     var d = parseISODate(iso), hoy = todayISO();
     var pre = iso === hoy ? "Hoy, " : iso === addDaysISO(hoy, -1) ? "Ayer, " : iso === addDaysISO(hoy, 1) ? "Mañana, " : "";
@@ -4411,6 +4630,7 @@
     var d = parseISODate(iso);
     return d.getDate() + " " + MONTH_NAMES[d.getMonth()].slice(0, 3) + (d.getFullYear() === new Date().getFullYear() ? "" : " " + d.getFullYear());
   }
+  // Un día escrito a media frase: "sábado 26 de diciembre".
   function plainDay(iso) {
     var d = parseISODate(iso);
     return DAY_NAMES[d.getDay()].toLowerCase() + " " + d.getDate() + " de " + MONTH_NAMES[d.getMonth()];
@@ -4418,7 +4638,9 @@
 
   // ---- Hoja de registro ------------------------------------------------------
   var sheetOpen = false, logDraft = null;
+  // El panel que sube desde abajo.
   function sheetEl() { return document.getElementById("sheet"); }
+  // Abre el panel con un título y devuelve el espacio donde va su contenido.
   function showSheet(title, onBack) {
     var s = sheetEl();
     s.innerHTML = '<div class="sheet-head"><button type="button" class="icon-btn" id="sheet-back" aria-label="' + (onBack ? "Atrás" : "Cerrar") + '">' + ico(onBack ? "izq" : "cerrar") +
@@ -4433,6 +4655,7 @@
     s.scrollTop = 0;
     return s.querySelector("#sheet-body");
   }
+  // Quita el panel de la vista y descarta el borrador.
   function hideSheet() {
     sheetOpen = false;
     logDraft = null;
@@ -4440,6 +4663,7 @@
     sheetEl().innerHTML = "";
     document.body.classList.remove("has-sheet");
   }
+  // Cierra el panel y retira su paso del historial del navegador.
   function closeSheet() {
     if (!sheetOpen) return;
     hideSheet();
@@ -4482,17 +4706,21 @@
     logDraft = d;
     renderLogForm();
   }
+  // Campo numérico con su etiqueta.
   function numField(id, label, val, step, ph) {
     return '<div class="field"><label>' + label + '</label><input type="number" inputmode="decimal" id="' + id + '" min="0" step="' + step + '" placeholder="' + (ph || "0") + '" value="' + escapeAttr(String(val)) + '"></div>';
   }
+  // Grupo de botones para elegir.
   function chipsHtml(opt, list, isOn) {
     return '<div class="opt-grid" data-opt="' + opt + '">' + list.map(function (x) { return optHtml(x[0], x[1], isOn(x[0])); }).join("") + "</div>";
   }
+  // Contador: se toca para sumar y tiene un botón para restar.
   function counterHtml(key, label, n, hex) {
     return '<div class="counter' + (n ? " on" : "") + '"' + (hex ? ' style="--c:' + hex + ";--ci:" + inkOn(hex) + '"' : "") + '>' +
       '<button type="button" class="ct-add" data-k="' + key + '" aria-label="Sumar ' + label + ', llevas ' + n + '">' + label + "<b>" + n + "</b></button>" +
       '<button type="button" class="ct-sub" data-k="' + key + '" aria-label="Quitar ' + label + '"' + (n ? "" : " disabled") + ">&minus;</button></div>";
   }
+  // Formulario para anotar una actividad. Muestra solo los campos que esa actividad usa.
   function renderLogForm() {
     var d = logDraft, T = LOG_TYPES[d.type], hoy = todayISO(), ayer = addDaysISO(hoy, -1);
     var keep = sheetOpen ? sheetEl().scrollTop : 0;
@@ -4585,6 +4813,7 @@
       toast("Borrado", "Deshacer", function () { restoreEntry(e); refreshView(); });
     });
   }
+  // Ejercicios para elegir: primero los de la sesión de hoy y luego los usados recientemente.
   function liftPicksHtml(iso) {
     var slot = slotForDate(iso), ids = [];
     if (slot && STRENGTH_SESSIONS[slot.kind]) buildSession(slot).exercises.forEach(function (c) { if (c.ex.kind !== "tiempo") ids.push(c.ex.id); });
@@ -4598,6 +4827,7 @@
     }).join("") + "</div>";
   }
 
+  // Lee un número positivo; acepta coma decimal. Cualquier otra cosa vale 0.
   function posNum(v) { var n = parseFloat(String(v).replace(",", ".")); return isNaN(n) || n <= 0 ? 0 : n; }
   // Convierte el borrador en registro guardado. Devuelve la entrada, para deshacer.
   function storeLog(d) {
@@ -4637,6 +4867,7 @@
       for (var i = 0; i < a.grades[g]; i++) state.climbs[a.type].ascents.push({ date: a.date, grade: Number(g), act: a.id });
     });
   }
+  // Borra un registro y sus ascensos ligados.
   function removeEntry(e) {
     var i = e.arr.indexOf(e.ref);
     if (i >= 0) e.arr.splice(i, 1);
@@ -4645,8 +4876,10 @@
     });
     save();
   }
+  // Devuelve un registro borrado (botón Deshacer).
   function restoreEntry(e) { e.arr.push(e.ref); linkAscents(e.ref); save(); }
 
+  // Revisa el formulario y guarda la actividad.
   function saveLog() {
     var d = logDraft, T = LOG_TYPES[d.type];
     var algo = posNum(d.min) || posNum(d.km) || d.items.length || posNum(d.rounds) || Object.keys(d.colors).length || Object.keys(d.grades).length;
@@ -4681,6 +4914,7 @@
   }
 
   // ---- Atajos ----------------------------------------------------------------
+  // Botones de los atajos; con `manage`, también el de quitar cada uno.
   function shortcutsHtml(manage) {
     if (!state.shortcuts.length) return "";
     return '<p class="opt-q" style="margin-top:' + (manage ? 0 : 14) + 'px;">Con un toque</p><div class="opt-grid sc-row">' + state.shortcuts.map(function (s) {
@@ -4688,7 +4922,9 @@
         (manage ? '<button type="button" class="sc-del" data-id="' + s.id + '" aria-label="Quitar atajo ' + escapeAttr(s.name) + '">&times;</button>' : "") + "</span>";
     }).join("") + "</div>";
   }
+  // Hace funcionar los atajos: anotar de un toque, y borrarlos.
   function wireShortcuts(host, iso) {
+    // El atajo que corresponde a un botón.
     function find(b) { return state.shortcuts.filter(function (s) { return s.id === b.getAttribute("data-id"); })[0]; }
     host.querySelectorAll(".sc-go").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -4715,6 +4951,7 @@
   // Hoy: un día a la vez
   // ==========================================================================
   var daySel = null;
+  // Motivos para no trabajar un turno del rol.
   var SHIFT_REASONS = ["Día económico", "Vacaciones", "Permiso", "Incapacidad", "Cambio de turno"];
 
   // ==========================================================================
@@ -4733,16 +4970,20 @@
   // los relojes aciertan más en el tiempo total que en las fases.
   // ==========================================================================
   var SLEEP_Q = [[1, "Mal"], [2, "Regular"], [3, "Bien"]];
+  // Lo que se durmió la noche que termina ese día.
   function sleepOn(iso) { return state.sleep[iso] || null; }
+  // Promedio de horas de los últimos días; null si hay menos de tres anotadas.
   function sleepAvg(iso, days) {
     var s = 0, n = 0;
     for (var i = 0; i < days; i++) { var x = sleepOn(addDaysISO(iso, -i)); if (x) { s += x.h; n++; } }
     return n >= 3 ? s / n : null;
   }
+  // Dice si al día siguiente hay guardia.
   function isEve(iso) { return onShift(addDaysISO(iso, 1)); }
   // 0 = como está planeado, 1 = versión controlada, 2 = mejor descansa.
   function readiness(iso) {
     var n = sleepOn(iso), avg = sleepAvg(iso, 7), out = { level: 0, why: [] };
+    // Sube el nivel de cuidado y anota el motivo.
     function up(l, w) { out.level = Math.max(out.level, l); out.why.push(w); }
     if (n) {
       var mal = n.q === 1, t = "dormiste " + fmt(n.h, n.h % 1 ? 1 : 0) + " h" + (mal ? " y mal" : "");
@@ -4753,8 +4994,9 @@
     if (isEve(iso)) up(1, iso === todayISO() ? "mañana entras de turno" : "al día siguiente hay turno");
     return out;
   }
+  // Dice si la persona pidió la versión completa ese día.
   function wantsFull(iso) { return !!state.training.full[iso]; }
-  // La sesión de un día, ya ajustada. \`light\` avisa a buildSession.
+  // La sesión de un día, ya ajustada. `light` avisa a buildSession.
   function sessionFor(iso, slot) {
     var r = readiness(iso), light = r.level > 0 && !wantsFull(iso);
     var ses = buildSession(slot, light);
@@ -4762,8 +5004,10 @@
     ses.reasons = r.why;
     return ses;
   }
+  // Consejo de siesta para antes de una guardia.
   var NAP_TEXT = "Si puedes, una siesta de 30 a 60 min ayuda a estar alerta; deja media hora para despejarte antes de manejar o de entrar a servicio.";
 
+  // Pregunta cuánto y qué tal se durmió, o muestra lo ya anotado.
   function sleepBlockHtml(iso) {
     var n = sleepOn(iso), hoy = todayISO();
     if (iso > hoy || (!n && iso < addDaysISO(hoy, -1))) return "";
@@ -4775,7 +5019,9 @@
       '</span><button type="button" class="link-btn" id="sleep-edit" aria-label="Cambiar cuánto dormiste">Cambiar</button></p>' +
       (n.q ? "" : '<p class="opt-q" style="margin-top:4px;">¿Qué tal descansaste?</p><div class="opt-grid" data-sleep="q">' + SLEEP_Q.map(function (x) { return optHtml(x[0], x[1], false); }).join("") + "</div>");
   }
+  // Fecha del sueño que se está corrigiendo, si hay alguna.
   var sleepEdit = null;
+  // Hace funcionar los botones de sueño.
   function wireSleep(host, iso) {
     host.querySelectorAll("[data-sleep] .pick").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -4814,6 +5060,7 @@
     if (!(end > start) || end - start > 20 * 36e5) return;
     rep.sleep.push([start, end, awakeMin || 0]);
   }
+  // Junta los tramos de sueño del reloj en noches y siestas, por fecha.
   function sleepNights(list) {
     var out = {}, cur = null;
     list.slice().sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) {
@@ -4828,6 +5075,7 @@
       cur = { start: x[0], end: x[1], gap: 0, awake: x[2] };
     });
     close();
+    // Termina la noche en curso y la suma a su día, como sueño o como siesta.
     function close() {
       if (!cur) return;
       var h = (cur.end - cur.start - cur.gap) / 36e5 - cur.awake / 60, d = dateToISO(new Date(cur.end));
@@ -4839,10 +5087,12 @@
     }
     return out;
   }
+  // Fechas del reloj que todavía no tienen sueño anotado.
   function newNights(list) {
     var all = sleepNights(list);
     return Object.keys(all).filter(function (d) { return all[d].h >= 1 && !(state.sleep[d] && state.sleep[d].h); });
   }
+  // Agrega el sueño del reloj sin tocar lo anotado a mano. Devuelve cuántas noches agregó.
   function importSleep(list) {
     var all = sleepNights(list), n = newNights(list);
     n.forEach(function (d) {
@@ -4852,6 +5102,7 @@
     return n.length;
   }
 
+  // Pantalla Hoy: la semana, lo que toca ese día, el sueño y lo ya registrado.
   function renderHoy() {
     var root = document.getElementById("view-hoy");
     root.innerHTML = "";
@@ -4910,6 +5161,7 @@
   // Marca de un día en la semana y en el calendario: hecho, turno o qué toca.
   function checkHtml() { return '<span class="is-check">' + ico("listo") + "</span>"; }
 
+  // La tira de la semana: turno, plan y registrado de cada día.
   function renderWeekStrip() {
     var ini = mondayOf(daySel), hoy = todayISO();
     var box = document.createElement("div");
@@ -4933,6 +5185,7 @@
     return box;
   }
 
+  // Nombres de varias actividades, unidos con "y".
   function planNames(list) { return list.map(function (k) { return PLAN_ACTIVITIES[k].label.toLowerCase(); }).join(" y "); }
 
   // La tarjeta de un día. La usan Hoy (`inHoy`: la fecha ya está en el encabezado) y
@@ -5043,11 +5296,13 @@
   function openShiftOff(iso) {
     var hasta = iso, why = SHIFT_REASONS[0];
     var body = showSheet("No voy a trabajar");
+    // Guardias del rol entre las dos fechas elegidas.
     function turnos() {
       var out = [];
       for (var d = iso; d <= hasta && out.length < 130; d = addDaysISO(d, 1)) if (rolShift(d)) out.push(d);
       return out;
     }
+    // Pinta el formulario para librar turnos.
     function draw() {
       var t = turnos();
       body.innerHTML = '<p class="opt-q" style="margin-top:0;">¿Por qué?</p>' + chipsHtml("why", SHIFT_REASONS.map(function (r) { return [r, r]; }), function (v) { return v === why; }) +
@@ -5067,12 +5322,12 @@
     draw();
   }
 
+  // Vuelve a pintar la pantalla actual.
   function refreshView() { renderView(currentView); }
 
-  // ---- Rendering: Plan (Entrenamientos) ----
-  // Jumps from a day in the calendar straight to the right logging form, with the
-  // date already filled in. Sets the target category first so a single render lands
-  // on the correct card.
+  // ---- Pantalla: Plan y calendario ----
+  // Del calendario directo al formulario correcto, con la fecha puesta. Primero se fija la
+  // sección para que baste pintar una vez y quede en la tarjeta que toca.
   function goToRegistro(sub, prefillDate, opts) {
     opts = opts || {};
     var cardioCat = opts.cardioCat || "ciclismo";
@@ -5088,7 +5343,7 @@
       var elC = document.getElementById("cin-date-" + cardioCat);
       if (elC) elC.value = prefillDate;
     } else if (sub === "escalada") {
-      // Moonboard has its own form (mb-*); the graded categories share cl-date-*.
+      // Moonboard tiene su propio formulario (mb-*); las de grado comparten cl-date-*.
       var elE = document.getElementById(climbCat === "moonboard" ? "mb-date" : "cl-date-" + climbCat);
       if (elE) elE.value = prefillDate;
     } else if (opts.liftId) {
@@ -5099,13 +5354,15 @@
     }
   }
 
-  var calMonth = null;   // first day of the month on screen
-  var calSelected = null; // ISO date of the day whose detail is open
+  // Mes que se ve en el calendario (su primer día) y día elegido.
+  var calMonth = null;   // primer día del mes que se ve
+  var calSelected = null; // fecha del día con el detalle abierto
 
+  // Nombres de los meses.
   var MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
-  // Monday-first grid: matches how the week reads in Spanish.
+  // La cuadrícula empieza en lunes, como se lee la semana en español.
   function renderCalendar() {
     var host = document.getElementById("cal-grid");
     if (!host) return;
@@ -5160,6 +5417,7 @@
     });
   }
 
+  // Tarjeta del día elegido en el calendario.
   function renderDayDetail() {
     var host = document.getElementById("cal-detail");
     if (!host) return;
@@ -5167,6 +5425,7 @@
     host.appendChild(renderDayCard(calSelected || todayISO()));
   }
 
+  // Vuelve a pintar el calendario y su día elegido.
   function refreshDayList() {
     renderCalendar();
     renderDayDetail();
@@ -5183,6 +5442,8 @@
   // separar la costumbre del día suelto. No sale de ninguna literatura, y por eso
   // se enseñan los conteos crudos: para que juzgues tú.
   // ==========================================================================
+  // Ventana de días que se revisa, y mínimos para sugerir un día: 3 sesiones y 60 % del mejor
+  // día.
   var WEEK_PATTERN_DAYS = 365;
   var WEEK_PATTERN_MIN_SESSIONS = 3;
   var WEEK_PATTERN_SHARE = 0.6;
@@ -5212,6 +5473,7 @@
     return out;
   }
 
+  // Cuenta en qué días de la semana se entrenó cada actividad durante el último año.
   function weekPatternAnalysis() {
     var hoy = new Date();
     var desde = new Date(hoy.getTime() - WEEK_PATTERN_DAYS * 86400000);
@@ -5260,6 +5522,7 @@
     return add;
   }
 
+  // Tarjeta "Lo que dice tu historial", con sugerencias para la semana.
   function renderWeekPatternCard() {
     var an = weekPatternAnalysis();
     var acts = Object.keys(an.byActivity);
@@ -5388,13 +5651,16 @@
   // ==========================================================================
   // Pantallas del plan generado
   // ==========================================================================
+  // Escribe un rango, o un solo número si los extremos son iguales.
   function rangeText(a, b) { return a === b ? String(a) : a + "–" + b; }
+  // Escribe un descanso en segundos o en minutos.
   function restText(r) {
     return r[0] % 60 || r[1] % 60 ? rangeText(r[0], r[1]) + " s" : rangeText(r[0] / 60, r[1] / 60) + " min";
   }
 
   // El ejercicio abierto. Sin elegir, es el primero que falta: la lista te va llevando.
   var openExSlot = null, sesGroup = 0;
+  // Dice si un ejercicio de la sesión ya se registró ese día.
   function exerciseDone(c, iso) {
     return liftHasHistory(c.ex.id) && state.lifts[c.ex.id].history.some(function (h) { return h.date === iso; });
   }
@@ -5454,6 +5720,7 @@
       "</div></div></details></li>";
   }
 
+  // HTML de una sesión: título, motivo y ejercicios o pasos.
   function sessionHtml(ses, iso, soloVer) {
     var ap = ses.exercises ? activePhase(iso, ses.goal) : null;
     var html = '<p class="ses-title">' + escapeHtml(ses.title) + '</p><p class="ses-meta">≈ ' + ses.minutes + " min" +
@@ -5484,6 +5751,7 @@
     state.lifts[id] = { history: [], repsTarget: 5 };
     save();
   }
+  // Hace funcionar los botones de una sesión: abrir, registrar y cambiar ejercicios.
   function wireSession(host, iso) {
     host.querySelectorAll(".ses-ex > summary").forEach(function (s) {
       s.addEventListener("click", function () { openExSlot = s.parentNode.open ? null : s.parentNode.getAttribute("data-slot"); });
@@ -5533,15 +5801,18 @@
     });
   }
 
+  // Botones para elegir metas, numeradas por prioridad.
   function goalPicksHtml() {
     return '<div class="opt-grid" data-opt="goal">' + Object.keys(TRAINING_GOALS).map(function (k) {
       var i = goalKeys().indexOf(k);
       return optHtml(k, (i >= 0 && goalKeys().length > 1 ? "<b class='opt-n'>" + (i + 1) + "</b>" : "") + TRAINING_GOALS[k].name, i >= 0);
     }).join("") + "</div>";
   }
+  // Un botón de opción, marcado si está elegido.
   function optHtml(v, label, on) {
     return '<button type="button" class="pick' + (on ? " active" : "") + '" data-v="' + v + '" aria-pressed="' + on + '">' + label + "</button>";
   }
+  // Agrega o quita una meta.
   function toggleGoal(k) {
     var g = state.training.goals, i = g.indexOf(k);
     if (i >= 0) g.splice(i, 1); else g.push(k);
@@ -5594,6 +5865,8 @@
       '<p class="empty-hint" style="margin:8px 0 0;">En oscuro, tus turnos. Tu rol se repite cada 3 semanas: con marcar tus días una vez basta.' +
         (n ? " Elegiste " + plural(n, "día", "días") + ": unas " + fmt(n / 3, 1) + " sesiones por semana." : "") + "</p>";
   }
+  // Elige de una vez los días de entrenamiento del rol: todos los libres, solo el segundo o
+  // ninguno.
   function applyRolPreset(v) {
     var out = [];
     for (var o = 0; o < 21; o++) {
@@ -5724,6 +5997,7 @@
   // La rotación completa y sus totales, comparados con lo que se recomienda. Si el
   // tiempo o los días no alcanzan, se dice: el plan no promete lo que no da.
   var openPlanSession = null;
+  // Resumen del plan comparado con las recomendaciones de la OMS y del ACSM.
   function renderPlanOverviewCard() {
     var seq = planSequence(), goal = currentGoal(), tot = planTotals(), hoy = todayISO();
     var card = document.createElement("div");
@@ -5779,11 +6053,13 @@
     return card;
   }
 
+  // Día en corto: "mañana, lunes 28".
   function niceDate(iso) {
     var d = parseISODate(iso);
     return (iso === addDaysISO(todayISO(), 1) ? "mañana, " : "") + DAY_NAMES[d.getDay()].toLowerCase() + " " + d.getDate();
   }
 
+  // Abre las preguntas del plan.
   function openPlanSetup() {
     planSettingsOpen = true;
     goToView("entrenamientos");
@@ -5791,6 +6067,7 @@
     if (el) el.scrollIntoView({ block: "start" });
   }
 
+  // Pantalla Plan: sesiones, calendario y, al final, los ajustes.
   function renderEntrenamientos() {
 
     var root = document.getElementById("view-entrenamientos");
@@ -5954,8 +6231,8 @@
     root.appendChild(assumption);
   }
 
-  // The ideal week is stored per weekday; this finds a real date with that weekday
-  // so the same lookup used by the calendar also drives the editor.
+  // La semana ideal se guarda por día de la semana. Esto busca una fecha real de ese día,
+  // para que el editor use la misma consulta que el calendario.
   function nextDateWithDow(dow) {
     var d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -5963,7 +6240,8 @@
     return d;
   }
 
-  // ---- Rendering: Perfil (Datos Generales) ----
+  // ---- Pantalla: Perfil › Mis datos ----
+  // Une un campo de texto con una propiedad del estado y la guarda al cambiar.
   function bindTextField(container, id, obj, key) {
     var el = container.querySelector("#" + id);
     el.addEventListener("change", function () {
@@ -5972,10 +6250,12 @@
     });
   }
 
-  // ---- Rendering: Movilidad (FMS) ----
+  // ---- Pantalla: Perfil › Movilidad (FMS) ----
+  // Evaluación FMS a medio llenar, y si su formulario está a la vista.
   var fmsDraft = null;
   var fmsShowForm = false;
 
+  // Evaluación nueva; conserva la medida de la mano.
   function newFmsDraft() {
     var prev = fmsEntries();
     var last = prev.length ? prev[prev.length - 1] : null;
@@ -5988,6 +6268,7 @@
     };
   }
 
+  // Pantalla Perfil › Movilidad.
   function renderFms() {
     var root = document.getElementById("view-perfil-movilidad");
     root.innerHTML = "";
@@ -6020,6 +6301,7 @@
     if (entries.length) root.appendChild(renderFmsHistory(entries));
   }
 
+  // Explica qué mide el FMS y qué no.
   function renderFmsIntro() {
     var card = document.createElement("div");
     card.className = "card";
@@ -6035,6 +6317,7 @@
     return card;
   }
 
+  // Resultado de la última evaluación: total, dolor y diferencias entre lados.
   function renderFmsResult(entry, entries) {
     var card = document.createElement("div");
     card.className = "card";
@@ -6103,6 +6386,7 @@
     return card;
   }
 
+  // Botones de 0 a 3 para puntuar un patrón.
   function fmsChips(id, side, valor) {
     var out = '<div class="fms-chips" data-screen="' + id + '"' + (side ? ' data-side="' + side + '"' : "") + ">";
     [0, 1, 2, 3].forEach(function (v) {
@@ -6112,6 +6396,7 @@
     return out + "</div>";
   }
 
+  // Formulario de la evaluación FMS.
   function renderFmsForm() {
     var card = document.createElement("div");
     card.className = "card";
@@ -6165,6 +6450,7 @@
 
     card.querySelector("#fms-date").addEventListener("change", function (e) { d.date = e.target.value || todayISO(); });
 
+    // Calcula los puntos de hombros con la distancia y el largo de la mano.
     function refreshShoulder() {
       var out = card.querySelector("#fms-shoulder-out");
       if (!out) return;
@@ -6260,6 +6546,7 @@
     return card;
   }
 
+  // Tabla de evaluaciones anteriores.
   function renderFmsHistory(entries) {
     var card = document.createElement("div");
     card.className = "card";
@@ -6283,10 +6570,12 @@
     return card;
   }
 
-  // ---- Rendering: Pruebas de forma física ----
+  // ---- Pantalla: Perfil › Pruebas de forma física ----
   var openTest = null;
+  // Resultados de pruebas a medio escribir.
   var testDraft = {};
 
+  // Resultados de una prueba, del más antiguo al más reciente.
   function testEntries(testId) {
     var bucket = state.fitnessTests[testId];
     if (!bucket) return [];
@@ -6302,6 +6591,7 @@
     });
   }
 
+  // Pantalla Perfil › Pruebas físicas.
   function renderPruebas() {
     var root = document.getElementById("view-perfil-pruebas");
     root.innerHTML = "";
@@ -6341,6 +6631,7 @@
     root.appendChild(link);
   }
 
+  // Tarjeta de una prueba con su último resultado.
   function renderTestCard(def) {
     var entries = testEntries(def.id);
     var last = entries.length ? entries[entries.length - 1] : null;
@@ -6385,6 +6676,7 @@
     return card;
   }
 
+  // Detalle de una prueba: protocolo, formulario, referencia e historial.
   function renderTestDetail(def, entries, last) {
     var wrap = document.createElement("div");
     wrap.className = "lift-detail open";
@@ -6533,6 +6825,7 @@
     [/hiit|interval/i, "otro", "Intervalos"],
     [/cross|functional|funcional|calisthen|circuit/i, "otro", "Funcional"]
   ];
+  // Traduce el deporte que escribe cada marca al tipo de actividad de la app.
   function mapSport(raw) {
     var s = String(raw || "").replace(/_/g, " ");
     for (var i = 0; i < SPORT_RULES.length; i++) {
@@ -6540,6 +6833,7 @@
     }
     return { type: "otro", name: s.trim() && !/^(other|unknown|generic|training|workout|otro)/i.test(s.trim()) ? s.trim().slice(0, 40) : "Entrenamiento" };
   }
+  // Crea un registro común a partir de cualquier archivo; null si los datos no son creíbles.
   function makeRecord(sport, start, min, km, kcal, hr, src) {
     var m = mapSport(sport), t = typeof start === "number" ? start : new Date(start).getTime();
     if (!m || !t || isNaN(t) || !(min > 0) || min > 2880) return null;
@@ -6547,6 +6841,7 @@
   }
 
   // ---- Lectores por formato --------------------------------------------------
+  // Primer número dentro de una etiqueta XML; 0 si no está.
   function tagNum(xml, tag) {
     var m = xml.match(new RegExp("<(?:\\w+:)?" + tag + "[^>]*>\\s*(?:<Value>)?\\s*([0-9.]+)"));
     return m ? parseFloat(m[1]) : 0;
@@ -6576,6 +6871,7 @@
     });
     return out;
   }
+  // Lee entrenamientos de un archivo TCX.
   function parseTCX(xml) {
     var out = [];
     (xml.match(/<Activity [\s\S]*?<\/Activity>/g) || []).forEach(function (a) {
@@ -6598,6 +6894,7 @@
     });
     return joinSegments(out);
   }
+  // Lee entrenamientos de un archivo GPX; la distancia sale de los puntos del recorrido.
   function parseGPX(xml, name) {
     var out = [];
     (xml.match(/<trk>[\s\S]*?<\/trk>/g) || []).forEach(function (t) {
@@ -6624,6 +6921,7 @@
   // FIT (Garmin, Coros, Suunto, Polar, Wahoo, Amazfit): binario. Solo interesa el
   // mensaje "session" (18), que ya trae los totales; el resto se salta por tamaño.
   var FIT_SPORTS = { 0: "generic", 1: "running", 2: "cycling", 4: "gym", 5: "swimming", 10: "training", 11: "walking", 15: "rowing", 17: "hiking", 31: "climbing", 47: "boxing" };
+  // Lee entrenamientos de un archivo FIT (binario, de Garmin y otros).
   function parseFIT(bytes) {
     var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), out = [];
     var p = dv.getUint8(0), end = Math.min(bytes.length, p + dv.getUint32(4, true)), defs = {};
@@ -6654,6 +6952,7 @@
     }
     return out;
   }
+  // Separa un CSV en filas y columnas, respetando comillas.
   function parseCSVRows(text) {
     var rows = [], row = [], cur = "", q = false;
     text = text.replace(/^\uFEFF/, "");
@@ -6670,12 +6969,15 @@
     if (cur || row.length) { row.push(cur); rows.push(row); }
     return rows;
   }
+  // Texto en minúsculas y sin acentos, para comparar encabezados.
   function plainKey(s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); }
+  // Lee un número con punto o coma decimal.
   function looseNum(s) {
     s = String(s || "").replace(/[^\d.,-]/g, "");
     if (/,\d{1,2}$/.test(s) && s.indexOf(".") < 0) s = s.replace(",", ".");
     return parseFloat(s.replace(/,/g, "")) || 0;
   }
+  // Lee una fecha escrita en español, en inglés o en formato ISO.
   function looseDate(s) {
     var es = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
     var m = plainKey(s).match(/^(\d{1,2}) (?:de )?([a-z]{3})[a-z]*\.? (?:de )?(\d{4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?/);
@@ -6684,10 +6986,12 @@
     var t = /^[a-z]{3} \d/i.test(s) ? new Date(s + " UTC") : new Date(String(s).replace(" ", "T"));
     return isNaN(t.getTime()) ? new Date(s).getTime() : t.getTime();
   }
+  // Lee entrenamientos de un CSV de Xiaomi, Strava o Garmin.
   function parseCSV(text) {
     var rows = parseCSVRows(text);
     if (rows.length < 2) return [];
     var head = rows[0].map(plainKey);
+    // Posición de la primera columna que tenga alguno de esos nombres.
     function col() {
       for (var i = 0; i < arguments.length; i++) { var k = head.indexOf(arguments[i]); if (k >= 0) return k; }
       return -1;
@@ -6712,8 +7016,11 @@
       return makeRecord(r[cType], looseDate(r[cDate]), min, cDist < 0 ? 0 : looseNum(r[cDist]), cK < 0 ? 0 : looseNum(r[cK]), cH < 0 ? 0 : looseNum(r[cH]), "archivo");
     });
   }
+  // Lee un entrenamiento del export.xml de Apple Salud.
   function parseAppleWorkout(x) {
+    // Atributo n del entrenamiento.
     function at(n) { return (x.match(new RegExp("\\b" + n + '="([^"]*)"')) || [])[1] || ""; }
+    // Suma o promedio de la medida n del entrenamiento.
     function stat(n) { return parseFloat((x.match(new RegExp('type="HKQuantityTypeIdentifier' + n + '"[^>]*?(?:sum|average)="([0-9.]+)"')) || [])[1]) || 0; }
     var start = at("startDate").replace(/^(\S+) (\S+) ([+-]\d{2})(\d{2})$/, "$1T$2$3:$4");
     var km = parseFloat(at("totalDistance")) || stat("DistanceWalkingRunning") || stat("DistanceCycling");
@@ -6728,6 +7035,7 @@
     });
     return typeof v === "number" ? v : 0;
   }
+  // Lee un JSON de Google Fit. Devuelve false si no es de los que la app usa.
   function parseFitJSON(text, rep) {
     var o;
     try { o = JSON.parse(text); } catch (e) { return false; }
@@ -6752,12 +7060,16 @@
   }
 
   // ---- ZIP sin librerías -----------------------------------------------------
+  // Lee un archivo como bytes.
   function readBytes(blob) { return blob.arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  // Descomprime con lo que ya trae el navegador.
   function inflate(blob, kind) {
     if (typeof DecompressionStream === "undefined") return Promise.reject(new Error("Este teléfono no puede abrir ZIP: descomprímelo y elige los archivos"));
     return new Response(blob.stream().pipeThrough(new DecompressionStream(kind))).blob();
   }
+  // Tabla del CRC-32; se calcula la primera vez que hace falta.
   var CRC_T = null;
+  // Un paso del CRC-32.
   function crcStep(c, b) {
     if (!CRC_T) {
       CRC_T = [];
@@ -6768,6 +7080,7 @@
   // Cifrado clásico de ZIP, el que usa la copia de datos de Xiaomi.
   function zipDecrypt(data, pw, check) {
     var k = [0x12345678, 0x23456789, 0x34567890];
+    // Avanza las tres llaves del cifrado ZIP con un byte.
     function upd(b) {
       k[0] = crcStep(k[0], b);
       k[1] = (Math.imul((k[1] + (k[0] & 255)) >>> 0, 134775813) + 1) >>> 0;
@@ -6782,6 +7095,7 @@
     }
     return out[11] === check ? out.subarray(12) : null;
   }
+  // Lista los archivos de un ZIP leyendo solo su índice.
   function zipEntries(file) {
     var tail = Math.min(file.size, 66000);
     return readBytes(file.slice(file.size - tail)).then(function (b) {
@@ -6803,6 +7117,7 @@
       return out;
     });
   }
+  // Extrae un archivo del ZIP, con contraseña si la lleva.
   function zipRead(file, e, pw) {
     return readBytes(file.slice(e.off, e.off + 30)).then(function (h) {
       var dv = new DataView(h.buffer), at = e.off + 30 + dv.getUint16(26, true) + dv.getUint16(28, true);
@@ -6827,7 +7142,9 @@
     var ov = Math.min(aStart + aMin * 60000, bStart + bMin * 60000) - Math.max(aStart, bStart);
     return ov >= Math.min(aMin, bMin) * 30000;
   }
+  // Dice si el registro viene de Google Fit.
   function isFit(src) { return /Google Fit/.test(src || ""); }
+  // Une dos orígenes sin repetirlos: "Google Fit + reloj".
   function joinSrc(a, b) { return !a ? b : !b || a.indexOf(b) >= 0 ? a : a + " + " + b; }
   // Manda la distancia de Google Fit y el pulso del reloj; lo demás rellena huecos.
   function mergeRecord(ya, r) {
@@ -6842,6 +7159,7 @@
     if (isFit(r.src) && !isFit(ya.src)) ya.type = r.type;
     ya.src = joinSrc(ya.src, r.src);
   }
+  // Agrega un registro; si es la misma salida que otro, los junta.
   function addRecord(rep, r) {
     if (!r) return;
     var day = Math.floor(r.start / 864e5);
@@ -6853,9 +7171,12 @@
     (rep.idx[key] = rep.idx[key] || []).push(r);
     rep.list.push(r);
   }
+  // Resultado vacío de una lectura.
   function newReport() { return { list: [], idx: {}, weight: [], rest: [], sleep: [], files: 0, bad: 0 }; }
+  // Lee por partes el archivo de Apple Salud, que puede pesar cientos de MB.
   function readApple(blob, rep) {
     var rd = blob.stream().pipeThrough(new TextDecoderStream()).getReader(), buf = "";
+    // Lee el siguiente trozo hasta terminar.
     function pump() {
       return rd.read().then(function (x) {
         buf += x.value || "";
@@ -6873,8 +7194,10 @@
     }
     return pump();
   }
+  // Lee por partes el sueño de la copia de Xiaomi.
   function readXiaomiSleep(blob, rep) {
     var rd = blob.stream().pipeThrough(new TextDecoderStream()).getReader(), buf = "";
+    // Lee el siguiente trozo hasta terminar.
     function pump() {
       return rd.read().then(function (x) {
         buf += x.value || "";
@@ -6891,8 +7214,10 @@
     }
     return pump();
   }
+  // Reconoce el tipo de un archivo y lo manda a su lector.
   function readOne(name, blob, rep) {
     var n = name.toLowerCase();
+    // Agrega una lista de registros; dice si traía alguno.
     function lista(l) { l.forEach(function (r) { addRecord(rep, r); }); return l.length > 0; }
     if (/\.gz$/.test(n)) return inflate(blob, "gzip").then(function (b) { return readOne(name.slice(0, -3), b, rep); });
     if (/\.fit$/.test(n)) return readBytes(blob).then(function (b) { return lista(parseFIT(b)); });
@@ -6913,7 +7238,9 @@
     });
     return Promise.resolve(false);
   }
+  // Dice si vale la pena abrir ese archivo del ZIP.
   function wanted(n) { return /\.(json|tcx|gpx|fit|csv|xml|gz)$/i.test(n) && !/__MACOSX|export_cda|clinical/i.test(n); }
+  // Lee todo lo elegido (archivos sueltos o ZIP) e informa el avance.
   function readFiles(files, pw, onProgress) {
     var rep = newReport(), jobs = [], chain = Promise.resolve();
     files.forEach(function (f) {
@@ -6931,6 +7258,7 @@
     });
     return chain.then(function () {
       var i = 0, last = 0;
+      // Lee el siguiente archivo; uno dañado se cuenta y no detiene a los demás.
       function next() {
         if (i >= jobs.length) return rep;
         var j = jobs[i++];
@@ -6950,10 +7278,13 @@
   }
 
   // ---- Juntar con lo que ya anotaste -----------------------------------------
+  // Sesiones ya guardadas del mismo tipo, para buscar repetidas. A pie se miran carrera y
+  // caminata.
   function storedOf(type) {
     if (outingGroup(type) === "pie") return state.cardio.carrera.sessions.concat(state.cardio.caminata.sessions);
     return LOG_TYPES[type].cardio ? state.cardio[type].sessions : state.activities.filter(function (a) { return a.type === type; });
   }
+  // Hora de inicio de una sesión guardada; 0 si no se conoce.
   function startOf(s) { return s.start || (s.fitKey ? new Date(s.fitKey).getTime() : 0); }
   // Compara con lo guardado: `dup` ya se importó (y `aporta` si trae algo que falta,
   // como el pulso); `mano` la escribiste tú y se puede completar; vacío, es nueva.
@@ -6973,6 +7304,7 @@
     }
     return mano ? { mano: mano } : {};
   }
+  // Guarda lo elegido: agrega lo nuevo, completa lo anotado a mano y salta lo repetido.
   function applyRecords(list) {
     var res = { nuevas: 0, completadas: 0, repetidas: 0 };
     list.forEach(function (r) {
@@ -7007,6 +7339,7 @@
     save();
     return res;
   }
+  // Resume lo importado en una frase.
   function resultText(r) {
     var p = [];
     if (r.nuevas) p.push(plural(r.nuevas, "sesión agregada", "sesiones agregadas"));
@@ -7017,6 +7350,7 @@
 
   // ---- Pantalla --------------------------------------------------------------
   var reloj = { busy: "", rep: null, files: null, needPw: false, err: "", off: {}, desde: "365", minMin: 10 };
+  // Instrucciones para traer datos de cada marca.
   var BRANDS = [
     ["Xiaomi (Mi Fitness)", "<b>Automático:</b> en Mi Fitness busca, en su perfil, la opción de compartir con otras apps y activa Health Connect. " +
       "<b>Todo tu historial:</b> entra a account.xiaomi.com › Privacidad › Administrar tus datos › Mi Fitness y pide la copia. Llega por correo un ZIP con contraseña: elígelo aquí y escríbela. " +
@@ -7027,6 +7361,7 @@
     ["Strava", "En strava.com › Ajustes › Mi cuenta pide tu archivo. Elige aquí el ZIP completo. Sirve también para relojes Coros, Suunto, Polar o Amazfit que ya sincronizas con Strava."],
     ["Apple Watch", "En la app Salud toca tu foto › Exportar todos los datos. Elige aquí el ZIP."]
   ];
+  // Pantalla Perfil › Reloj y otras apps.
   function renderReloj() {
     var root = document.getElementById("view-reloj");
     root.innerHTML = "";
@@ -7071,6 +7406,7 @@
     }).join("") + '<p class="assumption" style="margin:8px 0 0;">Los menús cambian entre versiones; si no encuentras una opción, búscala por su nombre en los ajustes.</p>';
     root.appendChild(c3);
   }
+  // Empieza a leer los archivos elegidos y muestra el avance.
   function startRead(files, pw) {
     reloj.files = files;
     reloj.busy = "Leyendo…";
@@ -7094,6 +7430,7 @@
       if (currentView === "reloj") renderReloj();
     });
   }
+  // Prepara lo encontrado para que la persona elija qué guardar.
   function showFound(rep) {
     rep.list.sort(function (a, b) { return b.start - a.start; });
     reloj.rep = rep;
@@ -7103,10 +7440,12 @@
     if (rep.list.filter(function (r) { return r.type === "caminata"; }).length > 30) reloj.off.caminata = true;
     reloj.desde = rep.list.length && rep.list[0].start < Date.now() - 365 * 864e5 ? "0" : "365";
   }
+  // Sesiones que siguen marcadas según los filtros.
   function foundPicked(rep) {
     var desde = reloj.desde === "0" ? 0 : Date.now() - Number(reloj.desde) * 864e5;
     return rep.list.filter(function (r) { return !reloj.off[r.type] && r.start >= desde && r.min >= (rep.list.length > 12 ? reloj.minMin : 0) && !(reloj.one[r.start]); });
   }
+  // Tarjeta con lo encontrado. Nada se guarda hasta tocar el botón.
   function renderFound(rep) {
     var card = document.createElement("div");
     card.className = "card today-card";
@@ -7133,6 +7472,7 @@
     html += '<button type="button" class="btn btn-primary btn-block" id="fd-go" style="margin-top:12px;">' + (sel.length ? "Traer " + plural(sel.length, "sesión", "sesiones") : "Traer lo marcado") + "</button>" +
       '<button type="button" class="btn btn-ghost btn-block" id="fd-no" style="margin-top:8px;">Ahora no</button>';
     card.innerHTML = html;
+    // Vuelve a pintar la tarjeta con los filtros nuevos.
     function redraw() { card.replaceWith(renderFound(rep)); }
     card.querySelectorAll('[data-opt="desde"] .pick').forEach(function (b) { b.addEventListener("click", function () { reloj.desde = b.getAttribute("data-v"); redraw(); }); });
     card.querySelectorAll('[data-opt="ty"] .pick').forEach(function (b) { b.addEventListener("click", function () { var k = b.getAttribute("data-v"); reloj.off[k] = !reloj.off[k]; redraw(); }); });
@@ -7155,6 +7495,7 @@
     });
     return card;
   }
+  // Agrega pesos en las fechas que no tienen uno.
   function importWeights(list) {
     var ya = {}, dia = {};
     state.profile.weightLog.forEach(function (w) { ya[w.date] = true; });
@@ -7171,12 +7512,16 @@
   // de un respaldo exportado.
   // ==========================================================================
   var SERVER_URL = "https://script.google.com/macros/s/AKfycbyxXBBGwv1ePTRdKrgfcOs5Slg3NFygCHjo5HiYmsilOO6PBQRFis6p2J3XBZye5muR/exec";
+  // Clave de la sesión, aparte de la del registro.
   var ACCOUNT_KEY = STORAGE_KEY + ":cuenta";
+  // Sesión abierta: token y perfil. null si no ha entrado.
   var account = null;
   try { account = JSON.parse(localStorage.getItem(ACCOUNT_KEY)); } catch (e) {}
+  // Guarda o borra la sesión en el teléfono.
   function saveAccount() {
     try { if (account) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account)); else localStorage.removeItem(ACCOUNT_KEY); } catch (e) {}
   }
+  // Llama al servidor y devuelve sus datos, o lanza { codigo, mensaje }.
   function api(accion, datos) {
     return fetch(SERVER_URL, { method: "POST", body: JSON.stringify({ accion: accion, token: account && account.token, datos: datos || {} }) })
       .then(function (r) {
@@ -7189,9 +7534,12 @@
         throw r.error;
       });
   }
+  // Dice si en este teléfono ya hay algo que se podría perder.
   function hasOwnData() { return diaryEntries().length > 0 || goalKeys().length > 0; }
 
+  // Estado del formulario de entrada.
   var acc = { step: "entrar", plaza: "", err: "", busy: false };
+  // Pantalla Mi cuenta: entrar, crear el PIN o ver la cuenta.
   function renderCuenta() {
     var root = document.getElementById("view-cuenta");
     root.innerHTML = "";
@@ -7245,6 +7593,7 @@
     state.workCycle.anchorDate = p.proximoTurno;
     save();
   }
+  // Cuenta abierta: permisos, guardar, recuperar, cambiar PIN, salir y borrar.
   function renderAccount(c) {
     var p = account.perfil;
     c.innerHTML = '<p class="section-label" style="margin-left:0;">Mi cuenta</p>' +
@@ -7254,7 +7603,9 @@
       (p.respaldo ? '<p class="empty-hint" id="ac-when" style="margin:8px 0;">' + (account.guardado ? "Último guardado: " + new Date(account.guardado).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "Todavía sin guardar") + "</p>" +
         '<div class="btn-row"><button type="button" class="btn btn-ghost" id="ac-save">Guardar ahora</button><button type="button" class="btn btn-ghost" id="ac-load">Traer lo guardado</button></div>' : "") +
       '<div class="btn-row" style="margin-top:8px;"><button type="button" class="btn btn-ghost" id="ac-out">Cerrar sesión</button><button type="button" class="btn btn-ghost btn-danger" id="ac-del">Borrar mi cuenta</button></div>';
+    // Conecta un evento si el elemento existe.
     function on(id, ev, fn) { var el = c.querySelector(id); if (el) el.addEventListener(ev, fn); }
+    // Guarda en el servidor un permiso que se acaba de marcar o quitar.
     function consent(k) {
       return function (e) {
         var d = {};
@@ -7283,6 +7634,7 @@
       });
     });
   }
+  // Muestra el error del servidor.
   function accFail(e) { toast((e && e.mensaje) || "No se pudo completar"); if (currentView === "cuenta") renderCuenta(); }
 
   // Promedios de las últimas 4 semanas completas. Nada con fecha exacta ni detalle.
@@ -7297,7 +7649,9 @@
     }
     return out;
   }
+  // true mientras hay un envío en curso, para no mandar dos a la vez.
   var syncing = false;
+  // Envía el respaldo y los promedios que la persona haya autorizado.
   function syncNow(loud, force) {
     if (!SERVER_URL || !account || syncing || !(account.perfil.respaldo || account.perfil.resumen)) return;
     syncing = true;
@@ -7322,6 +7676,7 @@
     body.querySelector("#cf-load").addEventListener("click", function () { closeSheet(); loadRemote(true); });
     body.querySelector("#cf-keep").addEventListener("click", function () { closeSheet(); syncNow(true, true); });
   }
+  // Trae los datos guardados en la cuenta; pregunta antes de reemplazar los de este teléfono.
   function loadRemote(sure) {
     api("leer").then(function (r) {
       if (!r.respaldo) { toast("Todavía no hay nada guardado"); return; }
@@ -7338,6 +7693,7 @@
   }
   // Se guarda solo un rato después del último cambio y al volver a tener señal.
   var syncTimer = null;
+  // Programa un envío 20 segundos después del último cambio.
   function scheduleSync() {
     if (!SERVER_URL || !account || !(account.perfil.respaldo || account.perfil.resumen)) return;
     if (!account.pendiente) { account.pendiente = true; saveAccount(); }
@@ -7348,17 +7704,22 @@
 
   // ---- Health Connect (puente con el APK) ------------------------------------
   var HC_TYPES = { 4: "biking", 5: "biking", 7: "boxing", 8: "calisthenics", 20: "hiit", 21: "hiking", 29: "climbing", 33: "running", 34: "running", 44: "stairs", 45: "strength", 48: "swimming", 49: "swimming", 53: "walking", 55: "weightlifting", 57: "yoga", 59: "stairs" };
+  // Nombre de cada app que comparte con Health Connect.
   var HC_APPS = { "com.google.android.apps.fitness": "Google Fit", "com.mi.health": "Mi Fitness", "com.xiaomi.wearable": "Mi Fitness", "com.garmin.android.apps.connectmobile": "Garmin", "com.strava": "Strava", "com.sec.android.app.shealth": "Samsung Health", "com.fitbit.FitbitMobile": "Fitbit" };
+  // Si ya se pidió leer, y lo nuevo que llegó del reloj.
   var hcAsked = false, watchNew = null;
+  // Estado de Health Connect en este teléfono: "no", "permiso" o "listo".
   function hcStatus() {
     try { return window.AndroidBridge && window.AndroidBridge.hcStatus ? String(window.AndroidBridge.hcStatus()) : "no"; } catch (e) { return "no"; }
   }
+  // Recuerda hasta dónde se revisó para no volver a ofrecer lo mismo.
   function hcDismiss(rep) {
     if (!rep.watch) return;
     state.prefs.hcSeen = Math.max(state.prefs.hcSeen || 0, rep.list.reduce(function (m, r) { return Math.max(m, r.start); }, 0));
     watchNew = null;
     save();
   }
+  // Convierte lo que manda la parte de Android en registros de la app.
   function hcReceive(data) {
     var rep = newReport();
     rep.watch = true;
@@ -7387,6 +7748,7 @@
     hcAsked = false;
     if (!sheetOpen && (currentView === "hoy" || currentView === "reloj")) refreshView();
   }
+  // Aviso en Hoy con lo nuevo del reloj.
   function renderWatchNotice() {
     return watchNew ? renderFound(watchNew) : null;
   }
@@ -7415,6 +7777,7 @@
     renderFms();
     showPerfilSub(activePerfilSub);
   }
+  // Muestra una sección de Perfil.
   function showPerfilSub(sub) {
     activePerfilSub = sub;
     document.querySelectorAll("#view-perfil .subview").forEach(function (v) {
@@ -7423,6 +7786,7 @@
     setHeader(PERFIL_META[sub].title, PERFIL_META[sub].tag, sub !== "menu");
   }
 
+  // Pantalla Perfil › Mis datos.
   function renderPerfil() {
 
     var root = document.getElementById("view-perfil-datos");
@@ -7505,6 +7869,7 @@
     root.appendChild(assumption);
   }
 
+  // Tarjeta de peso corporal con su historial.
   function renderWeightLogCard(profile) {
     var card = document.createElement("div");
     card.className = "card lift-card";
@@ -7576,7 +7941,8 @@
   }
 
 
-  // ---- Rendering: Nutrición ----
+  // ---- Pantalla: Nutrición ----
+  // Kcal y gramos de cada macronutriente según el reparto elegido.
   function nutritionTotals(n) {
     var kcalCarbs = n.dailyKcal * n.pctCarbs;
     var kcalFat = n.dailyKcal * n.pctFat;
@@ -7588,6 +7954,7 @@
     };
   }
 
+  // Tarjeta de IMC, gasto de energía y zonas de pulso.
   function renderHealthMetrics(root) {
     var bmi = getBmi();
     var range = healthyWeightRange();
@@ -7690,6 +8057,7 @@
     root.appendChild(note);
   }
 
+  // Pantalla Nutrición: energía diaria, macros y reparto por comida.
   function renderNutricion() {
     var root = document.getElementById("view-nutricion");
     root.innerHTML = "";
@@ -7764,6 +8132,7 @@
     assumption.innerHTML = "<strong>Fórmula:</strong> kcal por macro = kcal diarias × %; gramos = kcal ÷ (4 kcal/g para HdC y proteína, 9 kcal/g para grasas). Cada comida reparte ese mismo % sobre los totales del día.";
     root.appendChild(assumption);
 
+    // Recalcula las tablas mientras se escribe.
     function refreshNutritionOutputs() {
       var totals = nutritionTotals(n);
       var macroWarn = document.getElementById("nu-macro-warn");
@@ -7811,7 +8180,8 @@
     refreshNutritionOutputs();
   }
 
-  // ---- Rendering: Escalada ----
+  // ---- Pantalla: Progreso › Escalada ----
+  // Pantalla Progreso › Escalada: elige la modalidad y muestra su panel.
   function renderEscalada() {
     var root = document.getElementById("view-escalada");
     root.innerHTML = "";
@@ -7858,6 +8228,7 @@
     }
   }
 
+  // Grado con su equivalencia, para la gráfica.
   function gradeLabel(isFrench, g) {
     if (isFrench) {
       var e = FRENCH_SPORT_GRADES[g];
@@ -7866,10 +8237,12 @@
     return "V" + g;
   }
 
+  // Grado en texto simple: "V4" o "6b".
   function gradePlainLabel(isFrench, g) {
     return isFrench ? FRENCH_SPORT_GRADES[g].fr : "V" + g;
   }
 
+  // Opciones de grado para una lista desplegable.
   function gradeSelectOptions(isFrench, selected) {
     var out = "";
     if (isFrench) {
@@ -7884,6 +8257,7 @@
     return out;
   }
 
+  // Panel de Boulder o Deportiva: gráfica por grado, formulario e historial.
   function renderGradePyramidPanel(root, catDef, hardCap, isFrench) {
     var cat = state.climbs[catDef.id];
     var card = document.createElement("div");
@@ -7897,7 +8271,7 @@
       if (a.grade > highest) highest = a.grade;
       gradeSum += a.grade;
     });
-    // Base = mean of everything you've logged. Meta = the next grade up from your current max.
+    // Base = promedio de todo lo registrado. Meta = el grado que sigue a tu máximo actual.
     var computedBase = total ? Math.round(gradeSum / total) : null;
     var computedMeta = highest >= 0 ? highest + 1 : null;
     if (hardCap !== null && computedMeta !== null) computedMeta = Math.min(computedMeta, hardCap);
@@ -7915,7 +8289,7 @@
       '<div class="stat"><span class="num">' + metaLabel + '</span><span class="lbl">Meta (próximo)</span></div>';
     card.appendChild(stats);
 
-    // Show every grade up to your current meta — never a fixed cutoff.
+    // Se muestran todos los grados hasta tu meta actual, nunca un tope fijo.
     var maxIndex = computedMeta !== null ? computedMeta : GRADE_MAX_DEFAULT;
     if (hardCap !== null) maxIndex = Math.min(maxIndex, hardCap);
     var counts = {};
@@ -7940,7 +8314,7 @@
 
     root.appendChild(card);
 
-    // Registration form (same pattern as Moonboard: pick from the chart, confirm in the form)
+    // Formulario (igual que Moonboard: se elige en la gráfica y se confirma aquí)
     var formCard = document.createElement("div");
     formCard.className = "card";
     var colorFieldHtml = "";
@@ -8018,6 +8392,7 @@
     root.appendChild(assumption);
   }
 
+  // Panel de Moonboard: agarres, medida de la regleta y lastre.
   function renderMoonboardPanel(root) {
     var cat = state.climbs.moonboard;
     var logs = cat.logs;
@@ -8076,6 +8451,7 @@
 
     var holdSelect = document.getElementById("mb-hold");
     var mmField = document.getElementById("mb-mm-field");
+    // La medida en mm solo se pide si el agarre es regleta.
     function syncMmVisibility() {
       mmField.style.display = holdSelect.value === "Regleta" ? "" : "none";
     }
@@ -8133,24 +8509,27 @@
     root.appendChild(assumption);
   }
 
-  // ---- Tabs ----
+  // ---- Pestañas y navegación ----
   var SUBVIEW_META = {
     diario: { title: "Progreso", tag: "" },
     fuerza: { title: "Progreso", tag: "" },
     cardio: { title: "Progreso", tag: "" },
     escalada: { title: "Progreso", tag: "" }
   };
+  // Título y descripción de cada sección de Perfil.
   var PERFIL_META = {
     menu: { title: "Perfil", tag: "" },
     datos: { title: "Mis datos", tag: "Datos generales y peso corporal" },
     pruebas: { title: "Pruebas físicas", tag: "Evaluación de la forma física" },
     movilidad: { title: "Movilidad", tag: "Movilidad articular y estabilidad (FMS)" }
   };
+  // Sección de Perfil a la vista.
   var activePerfilSub = "menu";
   // La semana ideal arranca plegada: se configura una vez y luego solo estorba.
   var planWeekOpen = false;
   // Jornada, semana ideal e historial se tocan una vez y luego estorban.
   var planSettingsOpen = false;
+  // Título y descripción de cada pantalla.
   var VIEW_META = {
     hoy: { title: "Hoy", tag: "" },
     entrenamientos: { title: "Plan", tag: "" },
@@ -8161,9 +8540,11 @@
   };
   // Qué pestaña queda encendida en cada pantalla.
   var TAB_OF = { hoy: "hoy", entrenamientos: "entrenamientos", registro: "registro", perfil: "perfil", nutricion: "perfil", guia: "perfil", reloj: "perfil", cuenta: "perfil" };
+  // Sección de Progreso y pantalla que se están viendo.
   var activeRegistroSub = "diario";
   var currentView = "hoy";
 
+  // Escribe el encabezado: título, descripción, flecha de regreso y marca de turno.
   function setHeader(title, tag, back, shift) {
     document.getElementById("viewTitle").textContent = title;
     document.getElementById("viewTag").textContent = tag;
@@ -8173,6 +8554,7 @@
     document.querySelector("header.top").classList.toggle("has-back", !!back);
   }
 
+  // Función que pinta cada pantalla.
   var RENDERERS = {
     hoy: renderHoy,
     diario: renderDiario,
@@ -8187,8 +8569,8 @@
     cuenta: renderCuenta
   };
 
-  // Views are rendered on entry, never up front: every section reads data that other
-  // sections can change, so rendering on demand is both cheaper and always current.
+  // Cada pantalla se pinta al entrar, nunca antes: lee datos que otras pantallas cambian,
+  // así que hacerlo en el momento cuesta menos y siempre está al día.
   function renderView(view) {
     if (view === "registro") RENDERERS[activeRegistroSub]();
     else RENDERERS[view]();
@@ -8196,15 +8578,18 @@
 
   // ---- Historial: el botón Atrás del teléfono regresa una pantalla, no cierra la app.
   var skipPop = false, navDepth = 0;
+  // Agrega un paso al historial, para que el botón Atrás regrese una pantalla.
   function pushNav(st) {
     st.depth = ++navDepth;
     try { history.pushState(st, ""); } catch (e) { navDepth--; }
   }
+  // Quita el paso que agregó el panel.
   function popNav() {
     if (!navDepth || !(history.state && history.state.sheet)) return;
     skipPop = true;
     history.back();
   }
+  // Dónde está la persona: pantalla y secciones.
   function navState() { return { view: currentView, psub: activePerfilSub, rsub: activeRegistroSub }; }
   window.addEventListener("popstate", function (e) {
     var st = e.state || { view: "hoy", depth: 0 };
@@ -8218,6 +8603,7 @@
     showView(st.view || "hoy");
   });
 
+  // Cambia de pantalla: pestaña encendida, sección visible, encabezado y contenido.
   function showView(view) {
     currentView = view;
     var tab = TAB_OF[view];
@@ -8244,6 +8630,7 @@
   }
   // Se compara con lo último que se MOSTRÓ: quien llama ya cambió la subpestaña.
   var shownNav = "";
+  // Va a una pantalla y deja el paso en el historial.
   function goToView(view) {
     currentView = view;
     if (JSON.stringify(navState()) !== shownNav) pushNav(navState());
@@ -8292,7 +8679,8 @@
     });
   });
 
-  // ---- Export / Import ----
+  // ---- Respaldo: exportar e importar ----
+  // Descarga un texto como archivo.
   function downloadText(text, name) {
     var url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     var a = document.createElement("a");
@@ -8301,7 +8689,7 @@
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    // Revoking synchronously can cancel the download on Android; give it a tick.
+    // Liberar la dirección de inmediato puede cancelar la descarga en Android: se espera un poco.
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
   document.getElementById("exportBtn").addEventListener("click", function () {
@@ -8316,8 +8704,8 @@
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function () {
-      // Build and validate the incoming state fully before touching what is stored:
-      // a bad file must leave the existing training log exactly as it was.
+      // Lo que llega se arma y se revisa completo antes de tocar lo guardado: un archivo malo
+      // debe dejar el registro exactamente como estaba.
       var incoming;
       try {
         var parsed = JSON.parse(reader.result);
@@ -8351,10 +8739,11 @@
     e.target.value = "";
   });
 
-  // Every form control is built by JS inside a .field (or .plan-row) wrapper whose
-  // label is a sibling. Rather than thread a `for` through ~60 string templates,
-  // pair them up after the DOM settles — one observer covers every render path.
+  // Los campos se crean con JS dentro de un .field (o .plan-row), con su etiqueta al lado.
+  // En vez de escribir el `for` en unas 60 plantillas, se unen cuando ya están en la página:
+  // un solo observador cubre todas las pantallas.
   var labelSeq = 0;
+  // Une cada etiqueta con su campo, para los lectores de pantalla.
   function linkFieldLabels(root) {
     root.querySelectorAll(".field, .plan-row").forEach(function (f) {
       var label = f.querySelector("label");
@@ -8364,6 +8753,7 @@
       label.htmlFor = ctrl.id;
     });
   }
+  // Vigila lo que se pinta y aplica linkFieldLabels a los campos nuevos.
   var labelObserver = new MutationObserver(function () { linkFieldLabels(document); });
   labelObserver.observe(document.querySelector("main"), { childList: true, subtree: true });
   labelObserver.observe(sheetEl(), { childList: true, subtree: true });

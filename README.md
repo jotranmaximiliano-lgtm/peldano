@@ -18,7 +18,7 @@ App que arma entrenamientos según la meta de cada persona y lleva su registro: 
 
 ## Privacidad
 
-Los datos de cada persona se quedan en su dispositivo: no hay cuenta ni servidor. Este repositorio no guarda datos personales ni claves.
+Los datos de cada persona se quedan en su dispositivo. La cuenta con PIN es opcional, y solo quien lo autoriza guarda una copia en el servidor de la Coordinación. Este repositorio no guarda datos personales ni claves.
 
 El plan no conoce lesiones ni sustituye a un profesional de la salud.
 

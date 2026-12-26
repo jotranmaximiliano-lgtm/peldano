@@ -1,13 +1,14 @@
-/* Peldaño — service worker
+/* Peldaño: service worker (lo que permite abrir la app sin señal).
  *
- * Cache-first for the app shell so it opens instantly and works with no signal
- * (a firehouse basement, a crag, the bike). Your training data never travels
- * through here: it lives in localStorage on the device.
+ * Guarda una copia de los archivos de la app en el teléfono, para que abra al instante
+ * y funcione en el sótano de una estación o en la montaña. Los datos de entrenamiento
+ * nunca pasan por aquí: viven en localStorage, en el dispositivo.
  *
- * Bump CACHE_VERSION whenever you deploy a new index.html, otherwise returning
- * users keep getting the cached copy.
+ * Sube CACHE_VERSION cada vez que publiques un index.html nuevo; si no, quien ya la
+ * instaló puede seguir viendo la copia anterior.
  */
-var CACHE_VERSION = "peldano-v12";
+var CACHE_VERSION = "peldano-v13";
+// Archivos que forman la app completa.
 var SHELL = [
   "./",
   "./index.html",
@@ -17,6 +18,7 @@ var SHELL = [
   "./icon-maskable-512.png"
 ];
 
+// Al instalarse: guarda la copia y entra en uso sin esperar a que se cierre la app.
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_VERSION).then(function (cache) {
@@ -27,6 +29,7 @@ self.addEventListener("install", function (event) {
   );
 });
 
+// Al activarse: borra las copias de versiones anteriores.
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
@@ -39,6 +42,8 @@ self.addEventListener("activate", function (event) {
   );
 });
 
+// Cada vez que la app pide un archivo. Lo que no es de este sitio (como el servidor de
+// cuentas) pasa de largo y nunca se guarda.
 self.addEventListener("fetch", function (event) {
   var req = event.request;
   if (req.method !== "GET") return;
@@ -46,8 +51,7 @@ self.addEventListener("fetch", function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navigations: serve the cached shell offline, but prefer the network so a
-  // freshly deployed version is picked up as soon as there is signal.
+  // Al abrir la app: con señal, la versión publicada; sin señal, la copia guardada.
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req).then(function (res) {
@@ -63,6 +67,7 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
+  // Iconos y manifiesto: primero la copia; si falta, se descarga y se guarda.
   event.respondWith(
     caches.match(req).then(function (hit) {
       if (hit) return hit;

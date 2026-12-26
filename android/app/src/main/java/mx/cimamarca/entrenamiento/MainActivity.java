@@ -35,36 +35,43 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * Single-activity shell around the Peldaño web app.
+ * La app de Android: una sola pantalla que muestra la app web de Peldaño.
  *
- * The whole app is bundled in assets/. The network is used only by "Mi cuenta", and
- * LocalOnlyClient refuses every host except the account server. Health Connect is
- * read-only and asked for only when the user taps "Conectar mi reloj". The training log lives in the WebView's own
- * DOM storage, inside the app's private data directory.
+ * Toda la app viene dentro del APK (assets/). La red se usa solo para "Mi cuenta", y
+ * LocalOnlyClient rechaza cualquier otra dirección. Health Connect es de solo lectura y
+ * se pide únicamente al tocar "Conectar mi reloj". El registro vive en el almacenamiento
+ * del WebView, dentro de la carpeta privada de la app.
  *
- * Two things a bare WebView does not do on its own, and both are needed here:
- *   - downloading the backup (the page builds a blob: URL) -> Downloads
- *   - picking a file to import                             -> ChromeClient
+ * Un WebView no hace por sí solo dos cosas que aquí hacen falta:
+ *   - guardar el respaldo (la página crea una dirección blob:) en Descargas
+ *   - elegir un archivo para importarlo (PickerClient)
  *
- * Note on style: every callback is a named nested class rather than a lambda or
- * an anonymous class. The d8 that ships with build-tools 34 crashes on the
- * anonymous classes emitted by this machine's JDK 25, and named classes sidestep
- * it without changing behaviour.
+ * Sobre el estilo: todo son clases con nombre, sin lambdas ni clases anónimas. El d8 de
+ * build-tools 34 falla con las que genera el JDK 25 de esta computadora; con clases con
+ * nombre se evita sin cambiar lo que hace la app.
  */
 public class MainActivity extends Activity {
 
+    /** La app web, empaquetada dentro del APK. */
     private static final String APP_URL = "file:///android_asset/index.html";
+    /** Números para reconocer la respuesta de cada solicitud a Android. */
     private static final int REQ_PICK_FILE = 1001;
     private static final int REQ_HEALTH = 1002;
     /** Un archivo compartido mayor que esto no se pasa a la pagina: se elige desde la app. */
     private static final int MAX_SHARED = 25 * 1024 * 1024;
 
+    /** La página de Peldaño. */
     private WebView web;
+    /** A quién avisar cuando la persona termine de elegir un archivo. */
     private ValueCallback<Uri[]> pendingFilePicker;
+    /** true cuando la página ya puede recibir mensajes. */
     private boolean pageReady;
+    /** true mientras se lee Health Connect, para no leer dos veces a la vez. */
     private boolean reading;
+    /** Archivo que otra app compartió y que aún no se entrega a la página. */
     private Uri sharedFile;
 
+    /** Al abrir: prepara el WebView, sus permisos y sus límites, y carga la app. */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -74,7 +81,7 @@ public class MainActivity extends Activity {
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
-        // Without DOM storage the app silently loses every record on exit.
+        // Sin este almacenamiento la app perdería todo el registro al cerrarse.
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setUseWideViewPort(true);
@@ -110,22 +117,26 @@ public class MainActivity extends Activity {
             + JSONObject.quote(kind) + "," + JSONObject.quote(payload) + ")"));
     }
 
+    /** La página ya cargó: busca datos del reloj y entrega lo compartido. */
     void onPageReady() {
         pageReady = true;
         sendToPage("resume", "");
         deliverShared();
     }
 
+    /** Lee Health Connect en otro hilo, si hay permiso y no se está leyendo ya. */
     void readHealth(int days) {
         if (reading || !HealthReader.available(this) || !HealthReader.granted(this)) return;
         reading = true;
         new Thread(new HealthJob(this, days)).start();
     }
 
+    /** Muestra la pantalla de permisos de Health Connect. */
     void askHealth() {
         if (HealthReader.available(this)) requestPermissions(HealthReader.PERMISSIONS, REQ_HEALTH);
     }
 
+    /** Respuesta de la persona al permiso de Health Connect. */
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
@@ -134,6 +145,7 @@ public class MainActivity extends Activity {
         else sendToPage("hcError", "Sin permiso no puedo leer tu reloj. Puedes darlo en Ajustes, Health Connect.");
     }
 
+    /** El archivo que otra app compartió o abrió con Peldaño; null si no hay. */
     static Uri fileFrom(Intent i) {
         if (i == null) return null;
         if (Intent.ACTION_VIEW.equals(i.getAction())) return i.getData();
@@ -141,6 +153,7 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    /** Llegó un archivo compartido con la app ya abierta. */
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -159,6 +172,7 @@ public class MainActivity extends Activity {
         new Thread(new ShareJob(this, u)).start();
     }
 
+    /** Lectura de Health Connect en su propio hilo. */
     static class HealthJob implements Runnable {
         private final MainActivity host;
         private final int days;
@@ -178,6 +192,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Ejecuta código en la página desde el hilo de pantalla. */
     static class PageCall implements Runnable {
         private final MainActivity host;
         private final String script;
@@ -193,6 +208,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Lee un archivo compartido y se lo pasa a la página en base64. */
     static class ShareJob implements Runnable {
         private final MainActivity host;
         private final Uri uri;
@@ -231,6 +247,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Nombre del archivo; si la otra app no lo da, el del enlace. */
     String displayName(Uri u) {
         String name = null;
         try {
@@ -245,25 +262,29 @@ public class MainActivity extends Activity {
         return name != null ? name : String.valueOf(u.getLastPathSegment());
     }
 
+    /** Da acceso al WebView a las clases de abajo. */
     WebView webView() {
         return web;
     }
 
+    /** Guarda a quién avisar y cancela la solicitud anterior, si quedó alguna. */
     void setPendingFilePicker(ValueCallback<Uri[]> cb) {
         if (pendingFilePicker != null) pendingFilePicker.onReceiveValue(null);
         pendingFilePicker = cb;
     }
 
+    /** Abre el selector de archivos de Android. */
     void startFilePicker(boolean many) {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        // Backups are .json, but file managers often report them as
-        // octet-stream, so accept anything and let the app validate it.
+        // Los respaldos son .json, pero muchos exploradores de archivos los reportan de otra
+        // forma: se acepta cualquiera y la app lo revisa.
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many);
         startActivityForResult(Intent.createChooser(intent, "Elige el archivo"), REQ_PICK_FILE);
     }
 
+    /** Avisa a la página que no se eligió nada. */
     void cancelFilePicker() {
         if (pendingFilePicker != null) {
             pendingFilePicker.onReceiveValue(null);
@@ -271,7 +292,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Keeps the app on its own local page; nothing here should navigate away. */
+    /** Mantiene la app en su página local y decide qué direcciones puede usar. */
     static class LocalOnlyClient extends WebViewClient {
         private final MainActivity host;
 
@@ -279,11 +300,13 @@ public class MainActivity extends Activity {
             this.host = host;
         }
 
+        /** La página terminó de cargar. */
         @Override
         public void onPageFinished(WebView view, String url) {
             host.onPageReady();
         }
 
+        /** Impide que un enlace saque a la persona de la app. */
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri u = request.getUrl();
@@ -302,7 +325,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Supplies the file chooser the import button needs. */
+    /** Abre el selector de archivos que necesita el botón de importar. */
     static class PickerClient extends WebChromeClient {
         private final MainActivity host;
 
@@ -310,6 +333,7 @@ public class MainActivity extends Activity {
             this.host = host;
         }
 
+        /** La página pidió elegir uno o varios archivos. */
         @Override
         public boolean onShowFileChooser(WebView view,
                                          ValueCallback<Uri[]> callback,
@@ -327,9 +351,8 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * The export button builds the backup as a blob: URL, which Android's
-     * DownloadManager cannot fetch. Read it back inside the page and hand the
-     * bytes to the bridge instead.
+     * El botón de exportar crea el respaldo como una dirección blob:, que las descargas de
+     * Android no pueden leer. Se lee dentro de la página y se entrega al puente.
      */
     static class BlobDownloadListener implements DownloadListener {
         private final MainActivity host;
@@ -338,6 +361,7 @@ public class MainActivity extends Activity {
             this.host = host;
         }
 
+        /** Solo se atienden descargas creadas por la propia página. */
         @Override
         public void onDownloadStart(String url, String userAgent, String contentDisposition,
                                     String mimeType, long contentLength) {
@@ -349,7 +373,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Pulls a blob: URL back out of the page as a base64 data URL. */
+    /** Código que lee una dirección blob: dentro de la página y la devuelve en base64. */
     static String blobReaderScript(String blobUrl) {
         return "(function(){"
              + "  var xhr = new XMLHttpRequest();"
@@ -365,7 +389,7 @@ public class MainActivity extends Activity {
              + "})()";
     }
 
-    /** Reachable from the page as window.AndroidBridge. */
+    /** Lo que la página puede pedirle a Android, como window.AndroidBridge. */
     public static class Bridge {
         private final MainActivity host;
 
@@ -373,6 +397,7 @@ public class MainActivity extends Activity {
             this.host = host;
         }
 
+        /** Recibe el respaldo en base64 y lo guarda como archivo. */
         @JavascriptInterface
         public void saveBase64(String dataUrl) {
             String message;
@@ -395,22 +420,26 @@ public class MainActivity extends Activity {
             return HealthReader.granted(host) ? "listo" : "permiso";
         }
 
+        /** Pide el permiso de Health Connect. */
         @JavascriptInterface
         public void hcConnect() {
             host.runOnUiThread(new AskHealth(host));
         }
 
+        /** Pide leer los últimos días (entre 1 y 365). */
         @JavascriptInterface
         public void hcRead(int days) {
             host.readHealth(Math.max(1, Math.min(365, days)));
         }
 
+        /** La página no pudo crear el respaldo. */
         @JavascriptInterface
         public void failed() {
             host.toastFromAnyThread("No se pudo generar el respaldo");
         }
     }
 
+    /** Pide el permiso desde el hilo de pantalla. */
     static class AskHealth implements Runnable {
         private final MainActivity host;
 
@@ -424,7 +453,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Posts a toast onto the UI thread; the bridge runs on a WebView thread. */
+    /** Muestra un aviso desde el hilo de pantalla; el puente corre en otro. */
     static class ToastTask implements Runnable {
         private final MainActivity host;
         private final String message;
@@ -440,13 +469,14 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Muestra un aviso desde cualquier hilo. */
     void toastFromAnyThread(String message) {
         runOnUiThread(new ToastTask(this, message));
     }
 
     /**
-     * Writes the backup where the user can actually find it, without asking for
-     * storage permission: MediaStore on Android 10+, app-private folder below.
+     * Guarda el respaldo donde la persona lo pueda encontrar, sin pedir permiso de
+     * almacenamiento: Descargas desde Android 10; antes, la carpeta de la app.
      */
     String writeBackup(String name, byte[] bytes) throws Exception {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -481,6 +511,7 @@ public class MainActivity extends Activity {
         return f.getAbsolutePath();
     }
 
+    /** Entrega a la página los archivos elegidos, o nada si se canceló. */
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode != REQ_PICK_FILE) {
@@ -502,6 +533,7 @@ public class MainActivity extends Activity {
         pendingFilePicker = null;
     }
 
+    /** El botón Atrás regresa una pantalla dentro de la app antes de cerrarla. */
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK && web != null && web.canGoBack()) {
@@ -511,18 +543,21 @@ public class MainActivity extends Activity {
         return super.onKeyDown(keyCode, event);
     }
 
+    /** Conserva la pantalla si Android cierra la app en segundo plano. */
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         if (web != null) web.saveState(outState);
     }
 
+    /** Detiene la página mientras la app no se ve. */
     @Override
     protected void onPause() {
         if (web != null) web.onPause();
         super.onPause();
     }
 
+    /** La reanuda al volver. */
     @Override
     protected void onResume() {
         super.onResume();
@@ -531,6 +566,7 @@ public class MainActivity extends Activity {
         if (pageReady) sendToPage("resume", "");
     }
 
+    /** Libera el WebView al cerrar. */
     @Override
     protected void onDestroy() {
         if (web != null) {
@@ -540,6 +576,7 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    /** Muestra un aviso breve. */
     void toast(String msg) {
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
     }

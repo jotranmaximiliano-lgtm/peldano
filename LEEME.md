@@ -2,7 +2,8 @@
 
 App que arma entrenamientos según la meta de cada persona y lleva su registro: fuerza,
 cardio, escalada, nutrición y pruebas. Sirve con horario normal o con rol operativo 24×48.
-Todo vive en el teléfono: sin cuenta, sin servidor, sin internet.
+Todo vive en el teléfono y funciona sin internet. La cuenta con PIN es opcional: solo quien
+entra y lo autoriza guarda una copia en el servidor de la Coordinación.
 
 ## Estructura
 
@@ -28,6 +29,20 @@ android/             APK nativo (WebView que empaqueta la app)
   peldano.apk        el APK listo para instalar
   LEEME.md           instalación + por qué el build no usa Gradle (¡léelo!)
 ```
+
+## Cómo leer el código
+
+Todo el código lleva su descripción en español: cada archivo empieza diciendo qué es, y cada
+función lleva arriba una línea con lo que hace. `entrenamiento.html` abre su JavaScript con un
+resumen de cómo funciona y el orden de las secciones. Los comentarios explican también los
+porqués que no se ven en el código; si cambias una función, cambia su descripción.
+
+Archivos que no admiten comentarios:
+
+- `pwa/manifest.json`: nombre, colores e iconos con que el teléfono instala la app.
+- `servidor/appsscript.json`: permisos del servidor (hoja, Drive y menú), zona horaria y quién
+  puede llamarlo. La puerta es pública porque la entrada la controla el PIN.
+- `servidor/.claspignore`: deja fuera de Google las pruebas (`prueba.js`).
 
 ## Cómo reconstruir después de tocar entrenamiento.html
 

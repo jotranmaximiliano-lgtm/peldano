@@ -1,9 +1,10 @@
 <title>icon generator</title>
+<!-- Herramienta de taller: dibuja los iconos PNG de la app. Solo se usa si cambia el dibujo. -->
 <canvas id="c"></canvas>
 <pre id="out"></pre>
 <script>
-// Draws the Peldaño mark: a summit silhouette with a climbing route line.
-// `safe` insets the art for maskable icons (Android crops to a circle).
+// Dibuja la marca de Peldaño: una cumbre con una línea de ruta.
+// `maskable` mete el dibujo hacia el centro, porque Android recorta esos iconos en círculo.
 function draw(size, opts) {
   opts = opts || {};
   var maskable = !!opts.maskable;
@@ -11,7 +12,7 @@ function draw(size, opts) {
   c.width = size; c.height = size;
   var x = c.getContext("2d");
 
-  // Ground
+  // Fondo
   x.fillStyle = "#15160f";
   if (maskable) {
     x.fillRect(0, 0, size, size);
@@ -27,12 +28,12 @@ function draw(size, opts) {
     x.fill();
   }
 
-  // Maskable icons must keep their art inside the inner 80% safe zone.
+  // En los iconos recortables el dibujo debe quedar dentro del 80 % central.
   var inset = maskable ? size * 0.20 : size * 0.14;
   var w = size - inset * 2;
   var baseY = inset + w * 0.82;
 
-  // Back ridge
+  // Montaña de atrás
   x.fillStyle = "#3f7d5c";
   x.beginPath();
   x.moveTo(inset + w * 0.44, inset + w * 0.30);
@@ -41,7 +42,7 @@ function draw(size, opts) {
   x.closePath();
   x.fill();
 
-  // Front peak
+  // Cumbre del frente
   x.fillStyle = "#e0602a";
   x.beginPath();
   x.moveTo(inset + w * 0.30, inset + w * 0.06);
@@ -50,7 +51,7 @@ function draw(size, opts) {
   x.closePath();
   x.fill();
 
-  // Snow cap
+  // Nieve
   x.fillStyle = "#f2f2ee";
   x.beginPath();
   x.moveTo(inset + w * 0.30, inset + w * 0.06);
@@ -61,7 +62,7 @@ function draw(size, opts) {
   x.closePath();
   x.fill();
 
-  // Route line + summit anchor
+  // Línea de ruta y punto de la cumbre
   x.strokeStyle = "#eab308";
   x.lineWidth = Math.max(2, size * 0.035);
   x.lineCap = "round";
@@ -81,6 +82,7 @@ function draw(size, opts) {
   return c.toDataURL("image/png");
 }
 
+// Tamaños que pide la app web.
 var sizes = [
   { name: "icon-192.png", size: 192, maskable: false },
   { name: "icon-512.png", size: 512, maskable: false },
@@ -92,7 +94,7 @@ sizes.forEach(function (s) {
   window.ICONS[s.name] = draw(s.size, { maskable: s.maskable });
 });
 
-// visual preview
+// Vista previa en pantalla
 var prev = document.getElementById("c").parentNode;
 sizes.forEach(function (s) {
   var img = new Image();

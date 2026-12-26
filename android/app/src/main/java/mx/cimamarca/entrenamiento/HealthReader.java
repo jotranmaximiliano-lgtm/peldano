@@ -45,6 +45,7 @@ import java.util.concurrent.TimeUnit;
 @TargetApi(34)
 final class HealthReader implements Runnable {
 
+    /** Permisos que se piden. Todos son de lectura. */
     static final String[] PERMISSIONS = {
         "android.permission.health.READ_EXERCISE",
         "android.permission.health.READ_DISTANCE",
@@ -56,6 +57,7 @@ final class HealthReader implements Runnable {
         "android.permission.health.READ_SLEEP"
     };
 
+    /** Segundos que se espera cada respuesta. */
     private static final long TIMEOUT_S = 15;
 
     private final MainActivity host;
@@ -63,12 +65,14 @@ final class HealthReader implements Runnable {
     private final int days;
     private final Executor direct = new DirectExecutor();
 
+    /** Prepara la lectura de los últimos `days` días. */
     HealthReader(MainActivity host, int days) {
         this.host = host;
         this.days = days;
         this.hc = host.getSystemService(HealthConnectManager.class);
     }
 
+    /** Dice si el teléfono trae Health Connect (Android 14 o más). */
     static boolean available(Context c) {
         return Build.VERSION.SDK_INT >= 34 && c.getSystemService(HealthConnectManager.class) != null;
     }
@@ -78,10 +82,12 @@ final class HealthReader implements Runnable {
         return has(c, PERMISSIONS[0]) || has(c, PERMISSIONS[7]);
     }
 
+    /** Dice si ya se dio un permiso. */
     private static boolean has(Context c, String p) {
         return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** Junta sesiones, sueño, peso y pulso de los últimos días y los manda a la página en JSON. */
     @Override
     public void run() {
         try {
@@ -89,6 +95,7 @@ final class HealthReader implements Runnable {
             Instant start = end.minus(days, ChronoUnit.DAYS);
             JSONObject out = new JSONObject();
 
+            // Entrenamientos, cada uno con su distancia, sus calorías y su pulso promedio.
             JSONArray sessions = new JSONArray();
             for (ExerciseSessionRecord r : read(ExerciseSessionRecord.class, start, end)) {
                 Instant a = r.getStartTime();
@@ -111,6 +118,7 @@ final class HealthReader implements Runnable {
             }
             out.put("sessions", sessions);
 
+            // Sueño: inicio, fin y minutos despierto entre medio.
             JSONArray sleep = new JSONArray();
             for (SleepSessionRecord r : read(SleepSessionRecord.class, start, end)) {
                 long awake = 0;
@@ -130,6 +138,7 @@ final class HealthReader implements Runnable {
             }
             out.put("sleep", sleep);
 
+            // Peso corporal.
             JSONArray weight = new JSONArray();
             for (WeightRecord r : read(WeightRecord.class, start, end)) {
                 JSONObject o = new JSONObject();
@@ -139,6 +148,7 @@ final class HealthReader implements Runnable {
             }
             out.put("weight", weight);
 
+            // Pulso en reposo: basta el más reciente.
             List<RestingHeartRateRecord> rest = read(RestingHeartRateRecord.class, start, end);
             if (!rest.isEmpty()) out.put("rest", rest.get(rest.size() - 1).getBeatsPerMinute());
 
@@ -173,6 +183,7 @@ final class HealthReader implements Runnable {
         return all;
     }
 
+    /** Total o promedio de una medida entre dos horas; null si no hay permiso o dato. */
     @SuppressWarnings("unchecked")
     private <T> T total(AggregationType<T> what, Instant start, Instant end) throws InterruptedException {
         Waiter w = new Waiter();
@@ -197,23 +208,27 @@ final class HealthReader implements Runnable {
         private final CountDownLatch done = new CountDownLatch(1);
         private volatile Object value;
 
+        /** Llegó la respuesta. */
         @Override
         public void onResult(Object result) {
             value = result;
             done.countDown();
         }
 
+        /** Falló: se deja el valor en null y se sigue. */
         @Override
         public void onError(Throwable error) {
             done.countDown();
         }
 
+        /** Espera la respuesta; null si hubo error o tardó demasiado. */
         Object await() throws InterruptedException {
             done.await(TIMEOUT_S, TimeUnit.SECONDS);
             return value;
         }
     }
 
+    /** Ejecuta la respuesta en el mismo hilo que la recibe. */
     static final class DirectExecutor implements Executor {
         @Override
         public void execute(Runnable r) {

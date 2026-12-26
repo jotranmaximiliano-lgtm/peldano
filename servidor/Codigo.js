@@ -12,22 +12,25 @@
  * y recibe { ok: true, datos } o { ok: false, error: { codigo, mensaje } }.
  */
 
+/** Límites y tiempos del servidor. */
 const CONFIG = Object.freeze({
-  ITERACIONES: 2000,
-  INTENTOS: 5,
-  BLOQUEO_MS: 15 * 60 * 1000,
+  ITERACIONES: 2000, // vueltas de PBKDF2 al guardar un PIN
+  INTENTOS: 5, // PIN equivocados antes de bloquear la cuenta
+  BLOQUEO_MS: 15 * 60 * 1000, // cuánto dura el bloqueo
   SESION_MS: 90 * 24 * 60 * 60 * 1000, // el teléfono es personal: 90 días
-  POR_MINUTO: 10,
+  POR_MINUTO: 10, // entradas o altas por número de empleado
   MAX_RESPALDO: 3000000, // letras
-  MINIMO_GRUPO: 5,
+  MINIMO_GRUPO: 5, // con menos personas no hay resumen: se adivinaría de quién es
   PRIMER_TURNO: '2023-11-07' // se cambia con la propiedad PRIMER_TURNO: un día que trabajó el 1er turno
 });
+/** Pestañas de la hoja y sus columnas, en orden. */
 const TABLAS = Object.freeze({
   Personal: ['plaza', 'nombre', 'turno', 'activo'],
   Cuentas: ['plaza', 'hash', 'sal', 'iteraciones', 'intentos', 'bloqueado_hasta', 'version', 'respaldo', 'resumen', 'archivo', 'revision', 'creada', 'ultimo'],
   Promedios: ['plaza', 'semana', 'sesiones', 'minutos', 'sueno', 'sueno_guardia'],
   Resumen: ['semana', 'personas', 'sesiones', 'minutos', 'sueno', 'sueno_guardia']
 });
+/** Lo que la app puede pedir. `publica` = no necesita haber entrado. */
 const ACCIONES = Object.freeze({
   entrar: { publica: true, fn: entrar },
   crearPin: { publica: true, fn: crearPin },
@@ -41,15 +44,20 @@ const ACCIONES = Object.freeze({
   borrarTodo: { fn: borrarTodo }
 });
 
+// Crea un error que la app sabe mostrar: un código y un mensaje para la persona.
 function falla(codigo, mensaje) { const e = new Error(mensaje); e.codigo = codigo; return e; }
 
+// Puerta de entrada: recibe la petición de la app y contesta en JSON.
 function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(atender(e && e.postData ? e.postData.contents : '')))
     .setMimeType(ContentService.MimeType.JSON);
 }
+// Al abrir la dirección en un navegador solo dice que el servidor existe.
 function doGet() {
   return ContentService.createTextOutput(JSON.stringify({ ok: true, datos: { servidor: 'Peldaño' } })).setMimeType(ContentService.MimeType.JSON);
 }
+// Revisa la petición, comprueba la sesión y ejecuta la acción. Atiende de una en una
+// para que dos teléfonos no escriban el mismo renglón a la vez.
 function atender(cuerpo) {
   const candado = LockService.getScriptLock();
   try {
@@ -96,6 +104,7 @@ function preparar() {
 }
 
 /* ---------------------------- Hoja ---------------------------- */
+// Devuelve la pestaña; si no existe, la crea con sus encabezados.
 function hoja(tabla) {
   const libro = SpreadsheetApp.getActiveSpreadsheet();
   let h = libro.getSheetByName(tabla);
@@ -106,6 +115,7 @@ function hoja(tabla) {
   }
   return h;
 }
+// Lee una pestaña como lista de objetos. `_fila` recuerda en qué renglón está cada uno.
 function filas(tabla) {
   const h = hoja(tabla), n = h.getLastRow() - 1, col = TABLAS[tabla];
   if (n < 1) return [];
@@ -115,7 +125,9 @@ function filas(tabla) {
     return o;
   });
 }
+// El renglón de una persona en una pestaña, o null.
 const buscar = (tabla, plaza) => filas(tabla).find(f => String(f.plaza).trim() === plaza) || null;
+// Escribe un renglón completo, como texto para no perder ceros a la izquierda.
 function escribir(tabla, fila) {
   const col = TABLAS[tabla], h = hoja(tabla), v = [col.map(c => fila[c] === undefined ? '' : fila[c])];
   if (!fila._fila) fila._fila = h.getLastRow() + 1;
@@ -123,10 +135,14 @@ function escribir(tabla, fila) {
 }
 
 /* -------------------------- Seguridad -------------------------- */
+// Conversiones y firma que usan el PIN y la sesión.
 const bytes = t => Utilities.newBlob(String(t)).getBytes();
 const b64 = b => Utilities.base64EncodeWebSafe(b);
 const hmac = (m, k) => Utilities.computeHmacSha256Signature(m, k);
+// 32 bytes al azar.
 function azar() { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid()); }
+// Convierte el PIN en una huella que no se puede revertir. Repetirla muchas veces
+// hace lento probar PIN a ciegas.
 function pbkdf2(pin, sal, vueltas) {
   const p = bytes(pin);
   let u = hmac(sal.concat([0, 0, 0, 1]), p);
@@ -141,22 +157,27 @@ function iguales(a, b) {
   for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return d === 0;
 }
+// La llave con que se firman las sesiones. Se crea una vez y no sale del servidor.
 function secreto() {
   const p = PropertiesService.getScriptProperties();
   let s = p.getProperty('SECRETO');
   if (!s) { s = b64(azar()); p.setProperty('SECRETO', s); }
   return Utilities.base64DecodeWebSafe(s);
 }
+// Frena a quien intenta muchas veces en el mismo minuto.
 function limitar(accion, plaza) {
   const c = CacheService.getScriptCache(), k = [accion, plaza, Math.floor(Date.now() / 60000)].join(':');
   const n = Number(c.get(k) || 0) + 1;
   c.put(k, String(n), 120);
   if (n > CONFIG.POR_MINUTO) throw falla('limite', 'Demasiados intentos. Espera un minuto.');
 }
+// Crea el pase firmado que guarda el teléfono: de quién es, su versión y cuándo vence.
 function sesion(c) {
   const cuerpo = b64(bytes(JSON.stringify({ p: String(c.plaza), v: Number(c.version) || 0, e: Date.now() + CONFIG.SESION_MS })));
   return cuerpo + '.' + b64(hmac(bytes(cuerpo), secreto()));
 }
+// Comprueba el pase y devuelve la cuenta. Deja de servir si venció, si se cerró la
+// sesión o si la persona ya no está activa.
 function deSesion(token) {
   const mala = falla('sesion', 'Tu sesión terminó. Entra otra vez.');
   const [cuerpo, firma] = String(token || '').split('.');
@@ -170,23 +191,28 @@ function deSesion(token) {
 }
 
 /* --------------------------- Cuentas --------------------------- */
+// Texto en minúsculas y sin acentos, para comparar nombres.
 const plano = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+// Lee el número de empleado o plaza y revisa que tenga forma de número.
 function plazaDe(d) {
   const p = String(d.plaza || '').trim();
   if (!/^\d{3,8}$/.test(p)) throw falla('plaza', 'Escribe tu número de empleado o plaza, solo dígitos.');
   return p;
 }
+// La persona en la pestaña Personal; falla si no está o si está dada de baja.
 function personaDe(plaza) {
   const p = buscar('Personal', plaza);
   if (!p || plano(p.activo) === 'no') throw falla('plaza', 'Ese número no está en el personal. Revísalo o avisa a quien administra Peldaño.');
   return p;
 }
+// Rechaza un PIN mal formado o fácil de adivinar.
 function revisarPin(pin, plaza) {
   if (!/^\d{6}$/.test(String(pin || ''))) throw falla('pin', 'El PIN son 6 números.');
   if (/^(\d)\1+$/.test(pin) || '0123456789012345'.indexOf(pin) >= 0 || '9876543210987654'.indexOf(pin) >= 0 || (plaza && String(pin).indexOf(plaza) >= 0)) {
     throw falla('pin', 'Ese PIN es muy fácil de adivinar. Elige otro.');
   }
 }
+// Guarda la huella del PIN nuevo y limpia los intentos fallidos.
 function ponerPin(c, pin) {
   const sal = azar().slice(0, 16);
   c.sal = b64(sal);
@@ -208,6 +234,7 @@ function comprobarPin(c, pin) {
   escribir('Cuentas', c);
   throw falla('pin', 'Ese PIN no es correcto.');
 }
+// Número de turno (1, 2 o 3) a partir del texto; 0 si es Diario o está vacío.
 function turnoDe(persona) { const m = String(persona.turno).match(/[123]/); return m ? Number(m[0]) : 0; }
 /** El próximo día de turno desde hoy, para que la app arme el rol sin preguntarlo. */
 function proximoTurno(turno) {
@@ -220,10 +247,12 @@ function proximoTurno(turno) {
   }
   return '';
 }
+// Lo que la app necesita saber de la cuenta. No incluye nada del PIN.
 function perfil(c) {
   const p = personaDe(String(c.plaza).trim()), t = turnoDe(p);
   return { plaza: String(c.plaza), nombre: p.nombre, turno: t, proximoTurno: proximoTurno(t), respaldo: c.respaldo === 'si', resumen: c.resumen === 'si', revision: Number(c.revision) || 0 };
 }
+// Entrar con número y PIN.
 function entrar(d) {
   const plaza = plazaDe(d);
   limitar('entrar', plaza);
@@ -254,6 +283,7 @@ function crearPin(d) {
   escribir('Cuentas', c);
   return { token: sesion(c), perfil: perfil(c) };
 }
+// Cambia el PIN; pide el actual.
 function cambiarPin(c, d) {
   comprobarPin(c, d.pin);
   revisarPin(d.nuevo, String(c.plaza));
@@ -262,9 +292,11 @@ function cambiarPin(c, d) {
   escribir('Cuentas', c);
   return { token: sesion(c) };
 }
+// Cierra la sesión en todos los teléfonos.
 function salir(c) { c.version = (Number(c.version) || 0) + 1; escribir('Cuentas', c); return {}; }
 
 /* ---------------------------- Datos ---------------------------- */
+// Carpeta privada de los respaldos; se crea la primera vez.
 function carpeta() {
   const p = PropertiesService.getScriptProperties(), id = p.getProperty('CARPETA');
   if (id) return DriveApp.getFolderById(id);
@@ -272,6 +304,7 @@ function carpeta() {
   p.setProperty('CARPETA', f.getId());
   return f;
 }
+// Manda a la papelera el respaldo de una persona.
 function borrarArchivo(c) {
   if (c.archivo) try { DriveApp.getFileById(c.archivo).setTrashed(true); } catch (e) { /* ya no estaba */ }
   c.archivo = '';
@@ -284,6 +317,7 @@ function consentir(c, d) {
   escribir('Cuentas', c);
   return perfil(c);
 }
+// Guarda el respaldo de quien lo autorizó, en un archivo privado.
 function guardar(c, d) {
   if (c.respaldo !== 'si') throw falla('permiso', 'No has aceptado guardar tu respaldo.');
   if (typeof d.respaldo !== 'string' || d.respaldo.length > CONFIG.MAX_RESPALDO) throw falla('datos', 'El respaldo no se puede guardar.');
@@ -304,14 +338,17 @@ function guardar(c, d) {
   escribir('Cuentas', c);
   return { revision: c.revision };
 }
+// Devuelve el respaldo guardado, para recuperarlo en otro teléfono.
 function leer(c) {
   if (!c.archivo) return { respaldo: '', revision: 0 };
   return { respaldo: DriveApp.getFileById(c.archivo).getBlob().getDataAsString(), revision: Number(c.revision) || 0 };
 }
+// Quita los promedios semanales de una persona.
 function borrarPromedios(c) {
   const h = hoja('Promedios');
   filas('Promedios').filter(f => String(f.plaza).trim() === String(c.plaza).trim()).reverse().forEach(f => h.deleteRow(f._fila));
 }
+// Guarda los promedios semanales de quien lo autorizó, solo con valores creíbles.
 function promedios(c, d) {
   if (c.resumen !== 'si') throw falla('permiso', 'No has aceptado sumar tus promedios.');
   const num = (v, max) => { const n = Number(v); return v === '' || v === null || v === undefined || !(n >= 0 && n <= max) ? '' : Math.round(n * 10) / 10; };
@@ -324,6 +361,7 @@ function promedios(c, d) {
   });
   return {};
 }
+// Borra la cuenta, el respaldo y los promedios. Pide el PIN.
 function borrarTodo(c, d) {
   comprobarPin(c, d.pin);
   borrarArchivo(c);
@@ -333,9 +371,11 @@ function borrarTodo(c, d) {
 }
 
 /* ------------------- Menú de quien administra ------------------- */
+// Agrega el menú «Peldaño» al abrir la hoja.
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Peldaño').addItem('Preparar', 'menuPreparar').addItem('Reiniciar el PIN de una persona', 'menuReiniciar').addItem('Actualizar el resumen de grupo', 'actualizarResumen').addToUi();
 }
+// Opción «Preparar» del menú.
 function menuPreparar() { SpreadsheetApp.getUi().alert(preparar()); }
 /** Una persona olvidó su PIN: se borra y lo crea de nuevo. Sus datos no se tocan. */
 function menuReiniciar() {
@@ -343,6 +383,7 @@ function menuReiniciar() {
   if (r.getSelectedButton() !== ui.Button.OK) return;
   ui.alert(reiniciarPin(r.getResponseText().trim()) ? 'Listo. Esa persona ya puede crear un PIN nuevo.' : 'Ese número no tiene cuenta.');
 }
+// Borra el PIN y cierra las sesiones de esa cuenta; false si no existe.
 function reiniciarPin(plaza) {
   const c = buscar('Cuentas', plaza);
   if (!c) return false;

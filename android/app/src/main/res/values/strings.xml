@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Nombre de la app, tal como aparece en el teléfono. -->
 <resources>
     <string name="app_name">Pelda&#241;o</string>
 </resources>
