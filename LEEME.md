@@ -9,6 +9,7 @@ Todo vive en el teléfono: sin cuenta, sin servidor, sin internet.
 ```
 entrenamiento.html   ← LA FUENTE. La app entera (HTML+CSS+JS). Todo lo demás sale de aquí.
 build-pwa.ps1        genera pwa/index.html (le pone <head>, viewport, manifiesto, service worker)
+fuentes/OFL.txt      licencia de Instrument Sans (la letra va incrustada en la fuente)
 icongen.html         genera los iconos PNG con canvas (solo si cambias el dibujo)
 
 pwa/                 versión web instalable
@@ -265,6 +266,24 @@ actualiza el resumen de grupo.
 Para actualizar el servidor, desde `servidor/`: `npx @google/clasp@3.4.1 push` y después
 `create-deployment -i <id de la publicación>`; sin `-i` cambia la dirección y los teléfonos
 se quedan en la anterior. La app usa `SERVER_URL`; vacío, "Mi cuenta" no aparece.
+
+### Rediseño visual (26-dic-2026)
+
+Solo cambia cómo se ve y se recorre: los cálculos, los textos de la Guía y el formato de los
+datos son los mismos (11 recorridos comparados con la versión anterior guardan lo mismo).
+
+- **Naranja = se toca o está elegido.** Números y títulos van en tinta.
+- **El turno de 24 h es un bloque oscuro** (`--shift`) en la semana, el calendario y el selector
+  de días. El rojo queda para errores y dolor.
+- **Una letra**, Instrument Sans, incrustada en el CSS: la app sigue sin pedir nada a la red.
+- **Un juego de iconos** (`ICONS`, `ico()`), de línea y de un color. No usar emojis: cada
+  teléfono los dibuja distinto.
+- **Hoy**: la fecha y el tipo de día están en el encabezado; la sesión va primero. Cada ejercicio
+  es una fila y se abre solo el que sigue (`openExSlot`).
+- **Calendario**: iconos de lo que toca en vez de puntos de color sin leyenda.
+- **Gráficas**: colores `--s1`…`--s8`, validados para daltonismo en claro y oscuro; fechas en el
+  eje y texto a 12 px reales (antes quedaba en unos 6).
+- **Pantalla ancha**: las pestañas pasan a la izquierda desde 900 px.
 
 ### Dónde vive
 - **GitHub**: `jotranmaximiliano-lgtm/peldano`. Cada push a `main` publica `pwa/` en

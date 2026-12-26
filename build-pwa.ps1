@@ -29,8 +29,8 @@ $head = @"
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eceee9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15160f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#edf0ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e110f" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Registro de fuerza, cardio y escalada, con nutricion, perfil y plan semanal.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
