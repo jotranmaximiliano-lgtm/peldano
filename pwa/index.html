@@ -1297,14 +1297,19 @@
         "<ul>" +
         "<li><strong>Cuántas veces.</strong> Cada grupo muscular grande dos veces por semana en cuanto hay dos días de fuerza, que es lo que el ACSM pone por delante de cualquier programa perfecto.</li>" +
         "<li><strong>Fuerza.</strong> Alrededor del 80 % de tu 1RM o más, 2–3 series por ejercicio.</li>" +
+        "<li><strong>Cuándo subir el peso.</strong> Cuando completas todas las series en el tope de repeticiones y con el margen pedido, la siguiente vez sube entre 2 y 10 %. Si no hay un peso intermedio, sumar repeticiones da resultados parecidos.</li>" +
+        "<li><strong>Correr.</strong> Cada carrera llega como mucho a 10 % más que la más larga de tus últimos 30 días. En 5205 corredores, pasar de ahí en una sola salida se asoció con más lesiones.</li>" +
         "<li><strong>Ganar músculo.</strong> Más series, con ~10 por grupo a la semana como referencia. El plan te dice cuántas salen con tu tiempo.</li>" +
         "<li><strong>Cardio y salud.</strong> 150–300 min moderados por semana, o la mitad si son vigorosos (OMS). La mayor parte suave y una sola sesión intensa.</li>" +
         "<li><strong>Escalada.</strong> Sumar fuerza específica mejora las pruebas de escalada más que solo escalar, según un metaanálisis de cinco estudios pequeños.</li>" +
         "<li><strong>Descansos.</strong> Para ganar músculo, más de 60 s ayuda un poco y pasar de 90 s ya no suma. Para fuerza usamos 2–3 min, aunque la evidencia de que descansar más dé más fuerza no es clara.</li>" +
         "</ul>" +
-        '<p class="guide-warn"><strong>Lo que es convención de la app.</strong> El orden de las sesiones, los minutos por bloque, los intervalos de 3 min, las suspensiones de 10 s, los rangos de repeticiones con peso corporal y los grados que propone para escalar. Son repartos razonables, no protocolos validados. El plan tampoco conoce tus lesiones: si algo duele, para y consúltalo.</p>',
+        '<p class="guide-warn"><strong>Lo que es convención de la app.</strong> El orden de las sesiones, los minutos por bloque, los intervalos de 3 min, los 20 min para empezar a correr, las suspensiones de 10 s y pedir 2 años escalando para proponerlas, los rangos de repeticiones con peso corporal y los grados que propone para escalar. Son repartos razonables, no protocolos validados. El plan tampoco conoce tus lesiones: si algo duele, para y consúltalo.</p>',
       fuentes: [
         "ACSM — Position Stand sobre entrenamiento de fuerza, 2026 (137 revisiones sistemáticas)",
+        "ACSM — modelos de progresión, 2009; Plotkin et al. — <em>PeerJ</em>, 2022, subir peso o repeticiones",
+        "Frandsen et al. — <em>Br J Sports Med</em>, 2025, distancia por salida y lesiones al correr",
+        "Van Hooren y Peake — <em>Sports Medicine</em>, 2018, enfriamiento",
         "OMS — directrices de actividad física, 2020",
         "Singer et al. — <em>Front Sports Act Living</em>, 2024, descanso entre series",
         "Stien et al. — <em>Biology of Sport</em>, revisión sobre fuerza y escalada",
@@ -1398,16 +1403,14 @@
       title: "Acondicionamiento físico",
       duration: "30–90 min",
       desc: "La fase principal: trabaja una zona muscular grande y una pequeña por sesión, para ganar masa, tonificar y aumentar resistencia.",
-      sub: [
-        "No mezcles <b>abdominales</b> con <b>pierna</b> en la misma sesión — evita fatiga extra y reduce el riesgo de lesión."
-      ]
+      sub: null
     },
     {
       title: "Enfriamiento y estiramiento",
-      duration: "20 min",
-      desc: "Ejercicios suaves para bajar la frecuencia cardíaca y estirar los músculos trabajados.",
+      duration: "5–10 min, opcional",
+      desc: "Sirve para bajar el ritmo y terminar con calma. Casi no cambia cómo te recuperas ni previene lesiones, así que si no hay tiempo, sáltatelo.",
       sub: [
-        "5 min de <b>meditación</b>",
+        "Unos minutos de <b>meditación</b>",
         "<b>Yoga</b> — posturas de estiramiento para todo el cuerpo"
       ]
     }
@@ -1542,6 +1545,7 @@
     //   setup.days: días de la semana (horario normal). setup.rolDays: posiciones
     //   0-20 dentro del rol de 3 semanas (operativo 24×48); ver rolOffset().
     //   setup.fixed: lo que ya tienes fijo en la semana, [{act, dow}] (box los lunes).
+    //   setup.climbLevel: cuánto llevas escalando ("" = sin preguntar); ver CLIMB_LEVELS.
     //   setup.base: si entrenas durante el turno (null = sin preguntar).
     //   swaps: ejercicios que cambiaste, por hueco ("FA:rodilla" -> id).
     var training = {
@@ -1549,7 +1553,7 @@
       why: "",
       mode: "auto",
       planStart: "",
-      setup: { days: [], rolDays: [], minutes: null, equip: "", bar: false, level: "", acts: [], fixed: [], base: null },
+      setup: { days: [], rolDays: [], minutes: null, equip: "", bar: false, level: "", climbLevel: "", acts: [], fixed: [], base: null },
       swaps: {},
       full: {}, // días en que pediste la sesión completa pese al aviso
       cycleAnchor: ""
@@ -2223,8 +2227,8 @@
   var PATTERN_FALLBACK = { jalon_v: "jalon_h", empuje_v: "empuje_h" };
 
   // Patrones por sesión, en orden de prioridad: si el tiempo no alcanza se corta
-  // por el final, así que los tres primeros ya cubren lo importante. No se juntan
-  // abdominales con pierna, que es la regla de la Guía.
+  // por el final, así que los tres primeros ya cubren lo importante. Los
+  // abdominales van con tren superior solo por reparto de tiempo, no por riesgo de lesión.
   var STRENGTH_SESSIONS = {
     FA: { title: "Cuerpo completo A", pats: ["rodilla", "empuje_h", "jalon_v", "gemelo"], extra: ["biceps", "triceps"] },
     FB: { title: "Cuerpo completo B", pats: ["bisagra", "empuje_v", "jalon_h", "zancada"], extra: ["lateral", "triceps"] },
@@ -2246,6 +2250,11 @@
     { id: "intermedio", label: "Intermedio", hint: "de 6 meses a 2 años" },
     { id: "avanzado", label: "Avanzado", hint: "más de 2 años" }
   ];
+  // Cuánto lleva escalando, aparte de su experiencia con pesas: los estudios de suspensiones de
+  // dedos se hicieron con escaladores experimentados. Que el corte sea 2 años es convención de la app.
+  var CLIMB_LEVELS = [{ id: "nuevo", label: "Menos de 2 años" }, { id: "hecho", label: "2 años o más" }];
+  // Dice si el plan puede proponerle suspensiones de dedos. Sin respuesta, no.
+  function canHang() { return state.training.setup.climbLevel === "hecho"; }
   // Equipo disponible: g = gimnasio, m = mancuernas, c = solo el cuerpo.
   var EQUIPMENT = [
     { id: "g", label: "Gimnasio" }, { id: "m", label: "Mancuernas en casa" }, { id: "c", label: "Solo mi cuerpo" }
@@ -2600,14 +2609,38 @@
     var habla = name === "Moderada" ? "puedes hablar, pero no cantar" : "solo te salen unas palabras seguidas";
     return "intensidad " + name.toLowerCase() + (lo !== null ? " (" + lo + "–" + hi + " lpm)" : "") + ": " + habla;
   }
+  // Tope de una salida a correr: 10 % más que la más larga de los últimos 30 días. Pasarlo en
+  // una sola salida se asoció con más lesiones en 5 205 corredores (Frandsen et al., 2025); el
+  // cambio de una semana a otra, no. El estudio midió distancia, así que el tope va también en
+  // km si los hay. Los 20 min para empezar son convención de la app. En bici no se aplica.
+  var RUN_START = 20, RUN_STEP = 1.1;
+  // Devuelve { min, km, longMin, longKm }; longMin en 0 si no hay carreras anotadas.
+  function runCap() {
+    var hoy = todayISO(), desde = addDaysISO(hoy, -30), t = 0, km = 0;
+    state.cardio.carrera.sessions.forEach(function (s) {
+      if (s.date < desde || s.date > hoy) return;
+      t = Math.max(t, s.timeMin || 0);
+      km = Math.max(km, s.distanceKm || 0);
+    });
+    // El 1e-9 evita que 30 × 1.1 se quede en 32.999….
+    return { min: Math.max(RUN_START, Math.floor(t * RUN_STEP + 1e-9)), km: Math.floor(km * RUN_STEP * 10 + 1e-9) / 10, longMin: t, longKm: km };
+  }
+  // Minutos de trabajo fuerte y de pausa de cada intervalo.
+  function intervalOf() { return { on: isBeginner() ? 1 : 3, off: 2 }; }
+  // Dice si aún no aguantas corriendo lo que dura la sesión de intervalos más corta (3 repeticiones).
+  function tooSoonForIntervals(act) {
+    var iv = intervalOf();
+    return act === "cardio" && runCap().min < 15 + 3 * (iv.on + iv.off);
+  }
   // Arma una sesión de cardio: intervalos, umbral, suave o larga.
   function buildCardio(kind, act) {
     var m = state.training.setup.minutes, beg = isBeginner();
+    var tope = act === "cardio" ? runCap() : null;
     var steps = [], hard = 0, minutes = m;
     var suave = act === "ciclismo" ? "rodando" : "trotando";
     if (kind === "QUAL") {
-      var on = beg ? 1 : 3, off = 2;
-      var reps = Math.max(3, Math.min(beg ? 10 : 8, Math.floor((m - 15) / (on + off))));
+      var on = intervalOf().on, off = intervalOf().off;
+      var reps = Math.max(3, Math.min(beg ? 10 : 8, Math.floor(((tope ? Math.min(m, tope.min) : m) - 15) / (on + off))));
       hard = reps * on;
       minutes = 15 + reps * (on + off);
       steps.push("10 min suaves para calentar.");
@@ -2615,9 +2648,16 @@
       steps.push("5 min suaves para volver a la calma.");
     } else {
       if (kind === "EASY") minutes = Math.max(25, Math.round(m * 0.75 / 5) * 5);
+      var corta = !!tope && tope.min < minutes;
+      if (corta) minutes = tope.min;
       steps.push("<strong>" + minutes + " min " + suave + " a ritmo cómodo</strong>, " + bandText("Moderada") + ".");
       if (beg && act === "cardio") steps.push("Si no puedes hablar, alterna trote y caminata: cuenta igual.");
-      if (kind === "LONG") steps.push("Es la más larga de la semana. Lo que importa es completar el tiempo, no el ritmo.");
+      if (kind === "LONG") steps.push((corta ? "" : "Es la más larga de la semana. ") + "Lo que importa es completar el tiempo, no el ritmo.");
+      if (tope && !tope.longMin) steps.push("No tienes carreras anotadas en los últimos 30 días, así que empiezas corto. Si ya corres más, anótalas y el plan se ajusta.");
+      else if (tope && (corta || kind === "LONG")) {
+        steps.push("Tu carrera más larga en 30 días: " + (tope.longKm ? fmt(tope.longKm, 1) + " km, " : "") + fmt(tope.longMin, 0) + " min. " +
+          (tope.km ? "Hoy no pases de <strong>" + fmt(tope.km, 1) + " km</strong>: " : "") + (tope.km ? "s" : "S") + "ubir más de 10 % en una sola salida se asocia con más lesiones.");
+      }
     }
     return { steps: steps, minutes: minutes, hard: hard };
   }
@@ -2645,7 +2685,7 @@
     var via = act === "deportiva", steps = ["Calienta con lo más fácil que haya, subiendo de dificultad poco a poco."];
     var n;
     if (kind === "LIMIT") {
-      if (!isBeginner() && m >= 45) {
+      if (canHang() && m >= 45) {
         steps.push("Dedos, ya caliente: <strong>5 suspensiones de 10 s</strong> en una regleta cómoda, 2–3 min entre cada una. Suelta antes de fallar; si algo duele, sáltatelo.");
         work -= 12;
       }
@@ -2711,6 +2751,8 @@
   // Convierte un lugar del plan en una sesión completa, con pasos o ejercicios y su motivo.
   function buildSession(slot, light) {
     if (light && LIGHT_KIND[slot.kind]) slot = { kind: LIGHT_KIND[slot.kind], act: slot.act, goal: slot.goal };
+    // Antes de correr con intervalos hay que aguantar lo que duran.
+    if (slot.kind === "QUAL" && tooSoonForIntervals(slot.act)) slot = { kind: "EASY", act: slot.act, goal: slot.goal };
     var out = { kind: slot.kind, act: slot.act, goal: slot.goal, title: sessionTitle(slot) };
     var part = STRENGTH_SESSIONS[slot.kind] ? buildStrength(slot.kind, slot.goal, light)
       : slot.kind === "CIRC" ? buildCircuit(state.training.setup.minutes, false, light)
@@ -2748,16 +2790,71 @@
     return t;
   }
 
-  // Carga sugerida en kg a partir de tu mejor 1RM; null si no hay de dónde sacarla.
-  function suggestedKg(liftId, presc) {
-    if (!presc || presc.absolute || !state.lifts[liftId]) return null;
-    var best = liftBestRM(state.lifts[liftId].history);
-    if (!best) return null;
+  // Versión controlada de una prescripción (víspera de turno o mala noche): mismas
+  // repeticiones con más margen, y eso pide algo menos de peso.
+  function lightPresc(p) {
+    p.rirLo = Math.max(3, p.rirLo);
+    p.rirHi = Math.max(4, p.rirHi);
+    if (!p.absolute) { p.pctLo -= LIGHT_PCT; p.pctHi -= LIGHT_PCT; }
+    return p;
+  }
+  // Puntos de %1RM que se quitan en la versión controlada. Convención de la app.
+  var LIGHT_PCT = 5;
+  // Cuánto subir al llegar al tope de repeticiones: 2–10 % (ACSM, 2009).
+  var STEP_UP = [1.02, 1.10];
+  // La última sesión de un ejercicio hecha en un día normal, antes de `iso`. Las de víspera
+  // o mala noche no cuentan: iban ligeras a propósito y tomarlas de referencia bajaría la carga.
+  function lastFullEntry(liftId, iso) {
+    if (!liftHasHistory(liftId)) return null;
+    return state.lifts[liftId].history.reduce(function (a, b) {
+      return b.date < iso && b.sets.length && (!a || b.date >= a.date) && (!readiness(b.date).level || wantsFull(b.date)) ? b : a;
+    }, null);
+  }
+  // Con qué peso entrenar un ejercicio en una fecha y por qué. Manda tu última sesión completa:
+  // el 1RM solo cambia con series al fallo, que el plan evita, y por sí solo dejaría la carga
+  // fija. El rango por %1RM se usa cuando no hay sesión de referencia, cuando la última fue una
+  // serie al fallo (1RM recién medido) o cuando el peso no corresponde a las repeticiones de hoy.
+  // `full` es la prescripción normal del día. Devuelve { lo, hi, note } en kg (en dominadas,
+  // de lastre); lo y hi van en null si no hay de dónde sacarlos.
+  function loadFor(liftId, full, sets, iso, light) {
     var bw = liftId === "dominadas" ? getLatestBodyWeightKg() || 0 : 0;
-    return {
-      lo: Math.max(0, best * presc.pctLo / 100 - bw),
-      hi: Math.max(0, best * presc.pctHi / 100 - bw)
-    };
+    var best = state.lifts[liftId] ? liftBestRM(state.lifts[liftId].history) : null;
+    var less = light ? LIGHT_PCT : 0;
+    var range = !full.absolute && best ? [best * (full.pctLo - less) / 100, best * (full.pctHi - less) / 100] : null;
+    // Pasa un rango de peso total a lo que se carga en la barra.
+    function out(r, note) {
+      return { lo: r ? Math.max(0, r[0] - bw) : null, hi: r ? Math.max(0, r[1] - bw) : null, note: note || "" };
+    }
+    // Con el ciclo activo cada semana cambia el rango de repeticiones, así que comparar con la
+    // sesión anterior no diría nada.
+    var ref = cycleWeekIndex(iso) === null ? lastFullEntry(liftId, iso) : null;
+    if (!ref || (ref.toFailure && range)) return out(range);
+    var w = Math.max.apply(null, ref.sets.map(function (x) { return x.weightKg || 0; })) + bw;
+    var heavy = ref.sets.filter(function (x) { return (x.weightKg || 0) + bw === w; });
+    var reps = Math.min.apply(null, heavy.map(function (x) { return x.reps; }));
+    var rirs = heavy.map(function (x) { return x.rir; }).filter(function (x) { return x !== undefined && x !== null; });
+    var top = !ref.toFailure && ref.sets.length >= sets && ref.sets.every(function (x) {
+      return x.reps >= full.repsHi && (x.rir === undefined || x.rir === null || x.rir >= full.rirLo);
+    });
+    if (full.kind === "corporal" || !w) {
+      return out(null, light ? "" : !top ? "Busca más repeticiones que la última vez." : full.kind === "corporal"
+        ? "<strong>Llegaste al tope: pasa a una variante más difícil.</strong>" : "<strong>Llegaste al tope: agrega un poco de peso.</strong>");
+    }
+    if (range) {
+      // Peso de otro tipo de trabajo (más repeticiones, o mucho margen de sobra): mejor el %1RM.
+      var sobra = reps > full.repsHi + 2 || (!top && rirs.length && Math.min.apply(null, rirs) > full.rirHi);
+      if (sobra && range[0] > w * STEP_UP[1]) return out(range);
+      if (reps < full.repsLo && w > range[0]) return out(range, light ? "" : "Te faltaron repeticiones: usa la parte baja del rango.");
+    }
+    if (light) return full.absolute ? out(null) : out([w * (full.pctLo - less) / full.pctLo, w * (full.pctHi - less) / full.pctHi], "Hoy va un poco más ligero que tu última sesión completa.");
+    if (top) return out([w * STEP_UP[0], w * STEP_UP[1]], "<strong>Llegaste al tope: sube el peso.</strong> Si no tienes uno intermedio, sigue sumando repeticiones.");
+    return out([w, w], "Mismo peso, busca más repeticiones.");
+  }
+  // Series que pide el plan de un ejercicio ese día y si toca versión controlada.
+  function plannedLift(liftId, iso) {
+    var slot = slotForDate(iso), ses = slot ? sessionFor(iso, slot) : null;
+    var c = ses && ses.exercises ? ses.exercises.filter(function (x) { return x.ex.id === liftId; })[0] : null;
+    return { sets: c ? c.sets : 2, light: !!c && ses.level > 0 };
   }
   // La última sesión registrada de un ejercicio.
   function lastEntryFor(liftId) {
@@ -2945,6 +3042,7 @@
         if (SESSION_RESERVE[ps.minutes]) bs.minutes = Number(ps.minutes);
         if (EQUIPMENT.some(function (e) { return e.id === ps.equip; })) bs.equip = ps.equip;
         if (LEVELS.some(function (l) { return l.id === ps.level; })) bs.level = ps.level;
+        if (CLIMB_LEVELS.some(function (l) { return l.id === ps.climbLevel; })) bs.climbLevel = ps.climbLevel;
         bs.bar = ps.bar === true;
         bs.base = typeof ps.base === "boolean" ? ps.base : null;
         if (Array.isArray(ps.fixed)) bs.fixed = ps.fixed.filter(function (f) { return f && PLAN_ACTIVITIES[f.act] && WEEK_ORDER.indexOf(f.dow) >= 0; });
@@ -3689,8 +3787,11 @@
     // --- Sugerencia de la semana --------------------------------------------
     // Es una sugerencia, no una imposición: nada se rellena solo. Si la ignoras,
     // registras como siempre y la app no vuelve a insistir.
-    var presc = prescriptionFor(liftDef.id, draft.date || todayISO());
+    var fecha = draft.date || todayISO(), presc = prescriptionFor(liftDef.id, fecha);
     if (presc) {
+      var plan = plannedLift(liftDef.id, fecha);
+      var carga = loadFor(liftDef.id, presc, plan.sets, fecha, plan.light);
+      if (plan.light) lightPresc(presc);
       var box = document.createElement("div");
       box.className = "presc-box";
       var titulo = '<span class="presc-week">' + escapeHtml(presc.label) + "</span>";
@@ -3705,8 +3806,8 @@
           '<p class="presc-sub">Aquí no se prescribe por porcentaje: ' + (presc.kind === "corporal"
             ? "manda el rango de <strong>repeticiones</strong> con tu propio peso."
             : "busca una carga que te deje en ese rango de <strong>repeticiones</strong>.") +
-          (lastKg ? " Tu última sesión fue con <strong>" + fmt(toDisplayWeight(lastKg), 1) + " kg</strong>." : "") + "</p>";
-      } else if (best === null) {
+          (lastKg ? " Tu última sesión fue con <strong>" + fmt(lastKg, 1) + " kg</strong>." : "") + (carga.note ? " " + carga.note : "") + "</p>";
+      } else if (carga.hi === null) {
         // Sin 1RM estimado no hay porcentaje que calcular, y decirlo es mejor que
         // enseñar un número inventado.
         box.innerHTML = titulo +
@@ -3714,17 +3815,13 @@
           '<p class="presc-sub">Elige un peso con el que te sobren ' + presc.rirLo + "–" + presc.rirHi + " repeticiones (" + presc.pctLo + "–" + presc.pctHi +
             ' % de tu 1RM). Para verlo en kilos hace falta un 1RM estimado, que sale de una serie marcada <strong>al fallo</strong>.</p>';
       } else {
-        var kgLo = best * presc.pctLo / 100;
-        var kgHi = best * presc.pctHi / 100;
-        var dispLo = toDisplayWeight(kgLo);
-        var dispHi = toDisplayWeight(kgHi);
         var u = unit === "lb" ? "lb" : "kg";
-        var vLo = unit === "lb" ? kgToLb(dispLo) : dispLo;
-        var vHi = unit === "lb" ? kgToLb(dispHi) : dispHi;
+        var vLo = unit === "lb" ? kgToLb(carga.lo) : carga.lo;
+        var vHi = unit === "lb" ? kgToLb(carga.hi) : carga.hi;
         box.innerHTML = titulo +
-          '<p class="presc-main">' + fmt(vLo, 1) + " – " + fmt(vHi, 1) + " " + u +
+          '<p class="presc-main">' + rangeText(fmt(vLo, 1), fmt(vHi, 1)) + " " + u +
             ' <span class="presc-dim">· ' + presc.repsLo + "–" + presc.repsHi + " reps · RIR " + presc.rirLo + "–" + presc.rirHi + "</span></p>" +
-          '<p class="presc-sub">' + presc.pctLo + "–" + presc.pctHi + " % de tu 1RM estimado (" + fmt(best, 1) + " kg). " +
+          '<p class="presc-sub">' + (carga.note ? carga.note + " " : best !== null ? presc.pctLo + "–" + presc.pctHi + " % de tu 1RM estimado (" + fmt(best, 1) + " kg). " : "") +
             "Repeticiones esperadas: " + escapeHtml(presc.repsNota) + ".</p>" +
           '<div class="btn-row"><button class="btn btn-ghost" id="presc-use-' + liftDef.id + '">Usar esta carga</button></div>';
       }
@@ -3735,7 +3832,7 @@
         useBtn.addEventListener("click", function () {
           // Carga media del rango con reps medias del rango: mezclar el peso medio
           // con el extremo bajo de reps prescribiría algo más fácil de lo que toca.
-          var midKg = toDisplayWeight(best * (presc.pctLo + presc.pctHi) / 200);
+          var midKg = (carga.lo + carga.hi) / 2;
           var val = unit === "lb" ? kgToLb(midKg) : midKg;
           var midReps = Math.max(1, Math.round((presc.repsLo + presc.repsHi) / 2));
           draft.sets = [{ reps: String(midReps), weight: val.toFixed(1), rir: String(presc.rirHi) }];
@@ -5676,38 +5773,25 @@
       sub = "Para cuando pierdas la postura, no cuando te rindas.";
     } else {
       var p = prescriptionFor(ex.id, iso, goalKey);
-      if (light) {
-        // Mismas repeticiones con más margen: eso pide algo menos de peso.
-        p.rirLo = Math.max(3, p.rirLo);
-        p.rirHi = Math.max(4, p.rirHi);
-        if (!p.absolute) { p.pctLo -= 5; p.pctHi -= 5; }
-      }
-      var kg = suggestedKg(ex.id, p);
+      var carga = loadFor(ex.id, p, c.sets, iso, light);
+      if (light) lightPresc(p);
       var unit = state.unitPrefs[ex.id] === "lb" ? "lb" : "kg";
       var conv = function (v) { return unit === "lb" ? kgToLb(v) : v; };
       main = c.sets + " × " + rangeText(p.repsLo, p.repsHi);
-      var peso = kg && kg.hi > 0
-        ? fmt(conv(kg.lo), 1) + "–" + fmt(conv(kg.hi), 1) + " " + unit + (ex.id === "dominadas" ? " de lastre" : "")
-        : kg ? "sin lastre" : "";
+      var peso = carga.hi > 0
+        ? rangeText(fmt(conv(carga.lo), 1), fmt(conv(carga.hi), 1)) + " " + unit + (ex.id === "dominadas" ? " de lastre" : "")
+        : carga.hi === 0 ? "sin lastre" : "";
       if (peso) load = peso + (load ? ", " + load : "");
       sub = "RIR " + rangeText(p.rirLo, p.rirHi) + " · descansa " + restText(restFor(kind, goal)) + " entre series";
-      if (!kg && kind !== "corporal") sub += ". Elige un peso con el que te sobren " + rangeText(p.rirLo, p.rirHi) + " reps";
+      if (carga.hi === null && kind !== "corporal") sub += ". Elige un peso con el que te sobren " + rangeText(p.rirLo, p.rirHi) + " reps";
       sub += ".";
-      var prev = lastEntryFor(ex.id);
+      // Se enseña la sesión de la que sale el consejo; si solo hay de días ligeros, la última.
+      var full = lastFullEntry(ex.id, iso), prev = full || lastEntryFor(ex.id);
       if (prev && !done) {
-        last = "Última vez, " + shortDay(prev.date) + ": " + prev.sets.map(function (x) {
+        last = (prev === lastEntryFor(ex.id) ? "Última vez, " : "Última sesión completa, ") + shortDay(prev.date) + ": " + prev.sets.map(function (x) {
           return x.reps + (x.weightKg ? "×" + fmt(conv(x.weightKg), 1) : "");
         }).join(", ") + (prev.sets.some(function (x) { return x.weightKg; }) ? " " + unit : " reps") + ".";
-        // Progresión doble. Con el ciclo activo cada semana cambia el rango, así que
-        // comparar con la sesión anterior no diría nada.
-        if (cycleWeekIndex(iso) === null && !kg) {
-          var tope = prev.sets.length >= c.sets && prev.sets.every(function (x) {
-            return x.reps >= p.repsHi && (x.rir === undefined || x.rir >= p.rirLo);
-          });
-          last += tope
-            ? (kind === "corporal" ? " <strong>Llegaste al tope: pasa a una variante más difícil.</strong>" : " <strong>Llegaste al tope: sube un poco el peso.</strong>")
-            : " Mismo peso, busca más repeticiones.";
-        }
+        if (carga.note) last += " " + carga.note;
       }
     }
     return '<li><details class="ses-ex' + (done ? " is-done" : "") + '" name="ses' + sesGroup + '" data-slot="' + c.slot + '"' + (open ? " open" : "") + "><summary>" +
@@ -5764,9 +5848,9 @@
         // Se preparan las series y, si se conoce, el peso. Las repeticiones se
         // dejan vacías a propósito: ésas solo las sabes tú al terminar.
         if (!liftDraft[id] || !liftDraft[id].sets.some(function (s) { return s.reps; })) {
-          var kg = suggestedKg(id, prescriptionFor(id, iso));
+          var kg = loadFor(id, prescriptionFor(id, iso), n, iso, plannedLift(id, iso).light);
           var prev = lastEntryFor(id);
-          var w = kg ? (kg.lo + kg.hi) / 2
+          var w = kg.hi !== null ? (kg.lo + kg.hi) / 2
             : exerciseKind(EXERCISES[id]) === "corporal" || id === "dominadas" ? 0
             : prev ? prev.sets[0].weightKg : null;
           if (w !== null && state.unitPrefs[id] === "lb") w = kgToLb(w);
@@ -5927,6 +6011,8 @@
       '<div class="opt-grid" data-opt="acts">' + CARDIO_ACTS.concat(CLIMB_ACTS).map(function (a) {
         return optHtml(a, PLAN_ACTIVITIES[a].icon + " " + (a === "escalada" ? "Boulder" : PLAN_ACTIVITIES[a].label), s.acts.indexOf(a) >= 0);
       }).join("") + "</div>" +
+      (pickActs(CLIMB_ACTS).length
+        ? '<p class="opt-q">¿Cuánto llevas escalando?</p><div class="opt-grid" data-opt="climbLevel">' + CLIMB_LEVELS.map(function (l) { return optHtml(l.id, l.label, s.climbLevel === l.id); }).join("") + "</div>" : "") +
       (missing.length ? '<p class="ps-missing">Falta: ' + missing.join(", ") + ".</p>" : "") +
       (active
         ? '<p class="empty-hint" style="margin:12px 0 0;">Tu plan ya usa estas respuestas: cada cambio lo recalcula.</p>' +
@@ -6021,7 +6107,10 @@
       notas.push("<strong>Fuerza:</strong> salen ~" + fmt(tot.strengthDays, 1) + " días por semana. La recomendación general son 2 o más; con un día extra disponible se cubre.");
     }
     if (isBeginner() && sequenceLength() >= 5) notas.push("Para empezar, 3 o 4 días bastan. Si acabas cansado de una sesión a otra, quita un día.");
-    if (hasFamily("escalada") && isBeginner()) notas.push("No verás suspensiones de dedos: primero, tiempo en la pared.");
+    if (pickActs(CLIMB_ACTS).length && !canHang()) {
+      notas.push(state.training.setup.climbLevel ? "No verás suspensiones de dedos: primero, tiempo en la pared."
+        : "<strong>Escalada:</strong> dinos en los ajustes del plan cuánto llevas escalando. Mientras tanto no verás suspensiones de dedos.");
+    }
     var fms = fmsEntries(), dolor = fms.length && fmsPainFlags(fms[fms.length - 1]).length;
     if (dolor || state.profile.condition) {
       notas.push("<strong>Registraste " + (dolor ? "dolor en tu última prueba de movilidad" : "un padecimiento en Perfil") + ".</strong> El plan no lo tiene en cuenta: consúltalo con un profesional antes de seguirlo.");

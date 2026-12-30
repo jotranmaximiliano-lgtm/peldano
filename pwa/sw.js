@@ -7,7 +7,7 @@
  * Sube CACHE_VERSION cada vez que publiques un index.html nuevo; si no, quien ya la
  * instaló puede seguir viendo la copia anterior.
  */
-var CACHE_VERSION = "peldano-v13";
+var CACHE_VERSION = "peldano-v14";
 // Archivos que forman la app completa.
 var SHELL = [
   "./",

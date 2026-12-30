@@ -300,6 +300,19 @@ datos son los mismos (11 recorridos comparados con la versión anterior guardan 
   eje y texto a 12 px reales (antes quedaba en unos 6).
 - **Pantalla ancha**: las pestañas pasan a la izquierda desde 900 px.
 
+### Ajustes con evidencia (30-dic-2026)
+
+Los estudios, con enlace y confianza, están en [EVIDENCIA.md](EVIDENCIA.md).
+
+- **Peso** (`loadFor`): manda la última sesión completa y el 1RM queda de respaldo. Al llegar al
+  tope de repeticiones con el margen pedido, propone 2–10 % más. Las sesiones de víspera o mala
+  noche no cuentan como referencia (`lastFullEntry`). Con el ciclo de 3 semanas sigue el %1RM.
+- **Correr** (`runCap`): ninguna carrera pasa de 10 % más que la más larga de 30 días. Sin carreras
+  anotadas empieza en 20 min. Los intervalos esperan a que aguantes lo que duran. En bici no aplica.
+- **Escalada** (`setup.climbLevel`): las suspensiones de dedos dependen de cuánto llevas escalando.
+  Sin respuesta no salen, y el plan lo avisa.
+- **Guía**: fuera la frase de abdominales y pierna, que no tenía respaldo; enfriamiento opcional.
+
 ### Dónde vive
 - **GitHub**: `jotranmaximiliano-lgtm/peldano`. Cada push a `main` publica `pwa/` en
   https://jotranmaximiliano-lgtm.github.io/peldano/ (`.github/workflows/pages.yml`).
